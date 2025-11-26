@@ -22,7 +22,7 @@ class Disc:
     def isMoving(self):
     # Used to check if a disc is in motion (to mark move completion)
         # Disc is moving if either velocity component is zero
-        return abs(self.vx) > 0 or abs(self.vy) > 0
+        return abs(self.xVelocity) > 0 or abs(self.yVelocity) > 0
 
     def move(self):
     # Used to move the position of a disc according to its velocity properties
@@ -36,9 +36,9 @@ class Disc:
         self.yVelocity *= friction
 
         # Specifying a stopping velocity once disc reaches considered stopped
-        if abs(self.vx) < stoppingVelocity:
+        if abs(self.xVelocity) < stoppingVelocity:
             self.vx = 0
-        if abs(self.vy) < stoppingVelocity:
+        if abs(self.yVelocity) < stoppingVelocity:
             self.vy = 0
 
 
@@ -91,9 +91,6 @@ class Striker(Disc):
         # Defining Striker object's base Y vertical as where it was created
         self.baseY = y
 
-    def strike(self, angle, speed):
-        pass
-
 
 class Board:
     def __init__(self, x, y, size):
@@ -129,13 +126,14 @@ class Board:
                  border='saddleBrown', borderWidth=14)
 
         # Drawing playable area
-        drawRect(self.playableX, self.playableY, self.playableSize, self.playableSize,
-                 fill=rgb(240, 218, 181),
+        drawRect(self.playableX, self.playableY, self.playableSize,
+                 self.playableSize, fill=rgb(240, 218, 181),
                  border='sienna', borderWidth=3)
 
         # Drawing pockets in corners
-        for (x, y, r) in self.pockets:
-            drawCircle(x, y, r, fill='black', border='white')
+        for (pocketX, pocketY, pocketRadius) in self.pockets:
+            drawCircle(pocketX, pocketY, pocketRadius, fill='black',
+                       border='white')
 
 
 class Carrom:
@@ -168,6 +166,20 @@ class Carrom:
         strikerX = self.board.center[0]
         strikerY = self.board.playableY + (4 / 5 * self.board.playableSize)
         self.striker = Striker(strikerX, strikerY, self.board.size/30, 'blue')
+        self.draggingAim = False
+
+        # Considering the Carrom's discs to be the coins plus the striker
+        self.discs = self.coins + [self.striker]
+
+        # Physics parameters
+        self.friction = 0.99  # friction coefficient discs experience per second
+        self.elasticity = 0.9  # collision elasticity
+        self.stoppingVelocity = 0.1  # velocity at which disc made stopped
+
+        # Other game parameters
+        # for the user's striker aiming power (according to drag):
+        self.powerScale = self.board.size / 3000  # shot power per unit pixel
+        self.maxShotSpeed = self.board.size / 25  # max speed considered
 
     def draw(self):
         # Drawing the Board
@@ -198,17 +210,71 @@ class Carrom:
         else:
             self.striker.x = cursorX
 
+    def turnComplete(self):
+        # Iterating through the discs in the game
+        for disc in self.discs:
+            # If a disc is moving, the turn is not yet complete
+            if disc.isMoving():
+                return False
+        # Previous turn has been completed if no discs left moving
+        return True
+
+    def strikerAimDragStart(self, cursorX, cursorY):
+        # If previous turn completed, allowing user to drag striker aim
+        if self.turnComplete():
+            # Checking distance of cursor click to striker center
+            cursorToStrikerCenter = ( math.sqrt((cursorX - self.striker.x)**2 +
+                                        (cursorY - self.striker.y)**2) )
+            # Ensuring the cursor clicked within the striker
+            if cursorToStrikerCenter <= self.striker.radius:
+                self.draggingAim = True # aimer is being dragged
+                # Setting start position of drag and checking end pos
+                self.dragAimStartPosition = (self.striker.x, self.striker.y)
+                self.strikerAimDraggedPosition = (cursorX, cursorY)
+
+    def updateStrikerAim(self, cursorX, cursorY):
+        # Updating striker aim's dragged position while user drags
+        if self.draggingAim:
+            self.strikerAimDraggedPosition = (cursorX, cursorY)
+
+    def releaseStrikerAimDrag(self, cursorX, cursorY):
+        if self.draggingAim:
+            # Setting dragging status to False
+            self.draggingAim = False
+
+            # Calculating distance aim was dragged
+            startX, startY = self.dragAimStartPosition
+            # components
+            dx = startX - cursorX
+            dy = startY - cursorY
+            # total magnitude
+            dragAimDistance = math.sqrt(dx ** 2 + dy ** 2)
+
+            # Drag of less than 5 pixels is negligible
+            if dragAimDistance < 5:
+                return
+
+            # Determining shot speed according to distance aim dragged
+            shotSpeed = dragAimDistance * self.powerScale
+            # Setting to maximum shot speed if was exceeded
+            if shotSpeed > self.maxShotSpeed:
+                shotSpeed = self.maxShotSpeed
+
+            # Setting striker's velocity to shot speed's components
+            self.striker.xVelocity = (dx / dragAimDistance) * shotSpeed
+            self.striker.yVelocity = (dy / dragAimDistance) * shotSpeed
+
     # Physics functions (still in progress)
     def wallCollision(self, disc):
         # Left wall
         if disc.x - disc.radius < self.board.playableX:
-            disc.x = self.board.playableX + disc.r
+            disc.x = self.board.playableX + disc.radius
             disc.xVelocity *= -1  # reversing direction
 
         # Right wall
-        if disc.x + disc.radius > self.board.playableX + self.board.playSize:
-            disc.x = self.board.playableX + self.board.size - disc.r
-            disc.xVelocity *= -1  # reversing direction
+        if disc.x + disc.radius > self.board.playableX + self.board.size:
+            disc.x = self.board.playableX + self.board.playableSize - disc.radius
+            disc.xVelocity *= -1 # reversing direction
 
         # Top wall
         if disc.y - disc.radius < self.board.playableY:
@@ -216,8 +282,8 @@ class Carrom:
             disc.yVelocity *= -1  # reversing direction
 
         # Bottom wall
-        if disc.y + disc.radius > self.board.playableY + self.board.playSize:
-            disc.y = self.board.playableY + self.board.size - disc.r
+        if disc.y + disc.radius > self.board.playableY + self.board.size:
+            disc.y = self.board.playableY + self.board.playableSize - disc.radius
             disc.yVelocity *= -1  # reversing direction
 
     def collide(self, disc1, disc2):
@@ -276,13 +342,21 @@ class Carrom:
         disc2.yVelocity -= yImpulse / disc2.mass
 
 
+
 def onAppStart(app):
     app.game = Carrom(app)
 
+def onMousePress(app, x, y):
+    app.game.strikerAimDragStart(x, y)
+
+def onMouseDrag(app, x, y):
+    app.game.updateStrikerAim(x, y)
+
+def onMouseRelease(app, x, y):
+    app.game.releaseStrikerAimDrag(x, y)
 
 def onMouseMove(app, x, y):
     app.game.moveStriker(x)
-
 
 def redrawAll(app):
     app.game.draw()
