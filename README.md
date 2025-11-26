@@ -63,7 +63,9 @@ _A list of all external modules/hardware/technologies you are planning to use in
 N/A - not planning to use any additional modules.
 
 
-### TP2 Update 
+## TP2 Update 
+
+### Design Changes Made
 
 1. Specifying Physics algorithmic plan:
 As per TP2, below are the Physics-related formulae I have used thus far.
@@ -160,3 +162,8 @@ Below is my updated timeline as per the change:
 28th November - Simulating game through points tracking and incorporating rules such as queen cover etc.
 30th November - Implementing multiplayer. Creating game model with widgets and interface to play an actual game.
 1st December - Completion of menus and user interface to complete the project. Submission.
+
+
+### How to Run
+Instructions:
+Just run the file in a Python interpreter with CMU graphics downloaded. Currently, the code is in the same file (will divide this into multiple later on).
