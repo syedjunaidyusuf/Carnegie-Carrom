@@ -194,6 +194,13 @@ class Carrom:
         drawCircle(self.striker.x, self.striker.y, self.striker.radius,
                    fill=self.striker.color)
 
+        # Drawing striker's aimer
+        if self.draggingAim:
+            aimerStartX, aimerStartY = self.dragAimStartPosition
+            aimerDraggedX, aimerDraggedY = self.strikerAimDraggedPosition
+            drawLine(aimerStartX, aimerStartY, aimerDraggedX, aimerDraggedY,
+                     fill='red', lineWidth=2)
+
     def moveStriker(self, cursorX):
         # Defining striker's left and right bounds
         strikerLeftBound = (self.board.playableX + self.striker.radius
@@ -223,11 +230,11 @@ class Carrom:
         # If previous turn completed, allowing user to drag striker aim
         if self.turnComplete():
             # Checking distance of cursor click to striker center
-            cursorToStrikerCenter = ( math.sqrt((cursorX - self.striker.x)**2 +
-                                        (cursorY - self.striker.y)**2) )
+            cursorToStrikerCenter = (math.sqrt((cursorX - self.striker.x) ** 2 +
+                                               (cursorY - self.striker.y) ** 2))
             # Ensuring the cursor clicked within the striker
             if cursorToStrikerCenter <= self.striker.radius:
-                self.draggingAim = True # aimer is being dragged
+                self.draggingAim = True  # aimer is being dragged
                 # Setting start position of drag and checking end pos
                 self.dragAimStartPosition = (self.striker.x, self.striker.y)
                 self.strikerAimDraggedPosition = (cursorX, cursorY)
@@ -248,7 +255,7 @@ class Carrom:
             dx = startX - cursorX
             dy = startY - cursorY
             # total magnitude
-            dragAimDistance = math.sqrt(dx ** 2 + dy ** 2)
+            dragAimDistance = math.sqrt(dx**2 + dy**2)
 
             # Drag of less than 5 pixels is negligible
             if dragAimDistance < 5:
@@ -273,7 +280,7 @@ class Carrom:
 
         # Right wall
         if disc.x + disc.radius > self.board.playableX + self.board.size:
-            disc.x = self.board.playableX + self.board.playableSize - disc.radius
+            disc.x = self.board.playableX + self.board.size - disc.radius
             disc.xVelocity *= -1 # reversing direction
 
         # Top wall
@@ -283,7 +290,7 @@ class Carrom:
 
         # Bottom wall
         if disc.y + disc.radius > self.board.playableY + self.board.size:
-            disc.y = self.board.playableY + self.board.playableSize - disc.radius
+            disc.y = self.board.playableY + self.board.size - disc.radius
             disc.yVelocity *= -1  # reversing direction
 
     def collide(self, disc1, disc2):
@@ -340,8 +347,6 @@ class Carrom:
         disc1.yVelocity += yImpulse / disc1.mass
         disc2.xVelocity -= xImpulse / disc2.mass
         disc2.yVelocity -= yImpulse / disc2.mass
-
-
 
 def onAppStart(app):
     app.game = Carrom(app)
