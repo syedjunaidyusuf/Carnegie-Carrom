@@ -278,20 +278,20 @@ class Carrom:
             disc.x = self.board.playableX + disc.radius
             disc.xVelocity *= -1  # reversing direction
 
-            # Right wall
-            if disc.x + disc.radius > self.board.playableX + self.board.size:
-                disc.x = self.board.playableX + self.board.size - disc.radius
-                disc.xVelocity *= -1  # reversing direction
+        # Right wall
+        if disc.x + disc.radius > self.board.playableX+self.board.playableSize:
+            disc.x = self.board.playableX + self.board.playableSize - disc.radius
+            disc.xVelocity *= -1 # reversing direction
 
-            # Top wall
-            if disc.y - disc.radius < self.board.playableY:
-                disc.y = self.board.playableY + disc.radius
-                disc.yVelocity *= -1  # reversing direction
+        # Top wall
+        if disc.y - disc.radius < self.board.playableY:
+            disc.y = self.board.playableY + disc.radius
+            disc.yVelocity *= -1  # reversing direction
 
-            # Bottom wall
-            if disc.y + disc.radius > self.board.playableY + self.board.size:
-                disc.y = self.board.playableY + self.board.size - disc.radius
-                disc.yVelocity *= -1  # reversing direction
+        # Bottom wall
+        if disc.y + disc.radius > self.board.playableY+self.board.playableSize:
+            disc.y = self.board.playableY + self.board.playableSize - disc.radius
+            disc.yVelocity *= -1  # reversing direction
 
     def collide(self, disc1, disc2):
         # Determining distance between the discs
