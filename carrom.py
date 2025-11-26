@@ -93,6 +93,7 @@ class Striker(Disc):
 
 
 class Board:
+# Board object contains the board display in terms of dimensions, pockets etc
     def __init__(self, x, y, size):
         # Assigning board's parameter properties
         self.x = x
@@ -120,6 +121,7 @@ class Board:
         ]
 
     def draw(self):
+    # Draws the board onto the CMU Graphics canvas
         # Drawing board frame
         drawRect(self.x, self.y, self.size, self.size,
                  fill=rgb(210, 180, 140),
@@ -137,7 +139,12 @@ class Board:
 
 
 class Carrom:
+# Class to control a game of Carrom. Contains and controls the board & discs
+
     def __init__(self, app):
+    # Initialises Carrom class
+
+        # Initialising board object according to app size
         minimumDimension = min(app.width, app.height)
         self.board = Board(minimumDimension / 20, minimumDimension / 20,
                            minimumDimension * (9 / 10))
@@ -173,7 +180,7 @@ class Carrom:
 
         # Physics parameters
         self.friction = 0.99  # friction coefficient discs experience per second
-        self.elasticity = 0.9  # collision elasticity
+        self.restitutionCoefficient = 0.9  # restitution (elastic collisions)
         self.stoppingVelocity = 0.1  # velocity at which disc made stopped
 
         # Other game parameters
@@ -182,6 +189,7 @@ class Carrom:
         self.maxShotSpeed = self.board.size / 25  # max speed considered
 
     def draw(self):
+    # Draws required components for the Carrom game (discs, board etc)
         # Drawing the Board
         self.board.draw()
 
@@ -202,6 +210,7 @@ class Carrom:
                      fill='red', lineWidth=2)
 
     def moveStriker(self, cursorX):
+    # Moves the striker with user's mouse within its bounded base
         # Defining striker's left and right bounds
         strikerLeftBound = (self.board.playableX + self.striker.radius
                             + self.board.size / 8)
@@ -218,6 +227,7 @@ class Carrom:
             self.striker.x = cursorX
 
     def turnComplete(self):
+    # Verifies turn completion once all discs stopped moving
         # Iterating through the discs in the game
         for disc in self.discs:
             # If a disc is moving, the turn is not yet complete
@@ -227,6 +237,7 @@ class Carrom:
         return True
 
     def strikerAimDragStart(self, cursorX, cursorY):
+    # Allows user to begin dragging aimer from pressing on striker
         # If previous turn completed, allowing user to drag striker aim
         if self.turnComplete():
             # Checking distance of cursor click to striker center
@@ -240,11 +251,13 @@ class Carrom:
                 self.strikerAimDraggedPosition = (cursorX, cursorY)
 
     def updateStrikerAim(self, cursorX, cursorY):
+    # Updates the direction of user's striker aim according to mouse
         # Updating striker aim's dragged position while user drags
         if self.draggingAim:
             self.strikerAimDraggedPosition = (cursorX, cursorY)
 
     def releaseStrikerAimDrag(self, cursorX, cursorY):
+    # When aim released, shoots the striker according to user's drag distance
         if self.draggingAim:
             # Setting dragging status to False
             self.draggingAim = False
@@ -273,6 +286,7 @@ class Carrom:
 
     # Physics functions (still in progress)
     def wallCollision(self, disc):
+    # Verifies and computes collisions of discs with the wall
         # Left wall
         if disc.x - disc.radius < self.board.playableX:
             disc.x = self.board.playableX + disc.radius
@@ -294,6 +308,7 @@ class Carrom:
             disc.yVelocity *= -1  # reversing direction
 
     def collide(self, disc1, disc2):
+    # Verifies and computes collisions of discs among each other
         # Determining distance between the discs
         dx = disc2.x - disc1.x
         dy = disc2.y - disc1.y
@@ -333,8 +348,10 @@ class Carrom:
             return
 
         # Calculating impulse magnitude from formula for simple 1D collision
-        impulseMagnitude = ( (-(1 + self.elasticity) * normalVelocityComponent)
-                             / (1 / disc1.mass + 1 / disc2.mass) )
+        impulseMagnitude = (
+                (-(1 + self.restitutionCoefficient) * normalVelocityComponent)
+                             / (1 / disc1.mass + 1 / disc2.mass)
+        )
 
         # Calculating x and y components for the impulse calculated
         # the magnitude in direction of the collisionNormal's components
