@@ -1,0 +1,5 @@
+Note that Physics formulae incorporated have been adapted from:
+2D model of Rigid Body Dynamics (Hecker, 1997)
+https://chrishecker.com/Rigid_Body_Dynamics
+
+The specific formulae which have been used can be found under the ReadMe.
