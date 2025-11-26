@@ -44,6 +44,88 @@ For each disc, I will store as properties position vectors, velocity vectors, ma
 For collisions between discs, I will use formulae using the conservation of momentum based on their mass, velocity etc. in order to ensure the collisions are simulated realistically and scientifically. I will use this while also considering the effect of the friction coefficient of discs and the board. As for collisions between discs and a wall, I will use the coefficient of restitution formulae in order to simulate them.
 I will ensure a realistic user experience by allowing the user to choose the type of striker and the power with which a shot is taken, which will affect the mass and velocity of the striker respectively.
 
+As per TP2, below are the Physics-related formulae I have used thus far.
+Note that these have been taken and cited from 2D model of Rigid Body Dynamics (Hecker, 1997):
+https://chrishecker.com/Rigid_Body_Dynamics
+
+
+Position Update:
+x = x + vx
+y = y + vy
+
+Friction:
+vx = vx * friction
+vy = vy * friction
+
+Stopping Condition:
+if |vx| < stoppingVelocity then vx = 0
+if |vy| < stoppingVelocity then vy = 0
+
+Wall Collision (vertical wall):
+vx = -vx
+
+Wall Collision (horizontal wall):
+vy = -vy
+
+Distance Between Disc Centers:
+dx = x2 - x1
+dy = y2 - y1
+distance = sqrt(dx^2 + dy^2)
+
+Collision Condition:
+distance < (r1 + r2)
+
+Collision Normal:
+nx = dx / distance
+ny = dy / distance
+
+Overlap (penetration depth):
+overlap = (r1 + r2) - distance
+
+Positional Correction:
+x1 = x1 - nx * (overlap / 2)
+y1 = y1 - ny * (overlap / 2)
+x2 = x2 + nx * (overlap / 2)
+y2 = y2 + ny * (overlap / 2)
+
+Relative Velocity:
+rvx = vx1 - vx2
+rvy = vy1 - vy2
+
+Normal Component of Relative Velocity:
+vn = rvx * nx + rvy * ny
+
+Impulse Magnitude (using coefficient of restitution e):
+J = -(1 + e) * vn / (1/m1 + 1/m2)
+
+Impulse Vector:
+Jx = J * nx
+Jy = J * ny
+
+Post-Collision Velocities:
+vx1 = vx1 + Jx / m1
+vy1 = vy1 + Jy / m1
+vx2 = vx2 - Jx / m2
+vy2 = vy2 - Jy / m2
+
+Striker Drag Vector:
+dx = startX - releaseX
+dy = startY - releaseY
+
+Drag Distance:
+dragDistance = sqrt(dx^2 + dy^2)
+
+Shot Speed:
+v = min(dragDistance * powerScale, maxShotSpeed)
+
+Striker Velocity Components:
+vx = (dx / dragDistance) * v
+vy = (dy / dragDistance) * v
+
+Citation Reference:
+Note that these formulae have been applied from 2D model of Rigid Body Dynamics (Hecker, 1997):
+https://chrishecker.com/Rigid_Body_Dynamics
+
 
 ### Timeline Plan
 _A timeline for when you intend to complete the major features of the project._
