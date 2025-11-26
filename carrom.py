@@ -3,7 +3,10 @@ import math
 
 
 class Disc:
+# Class to store graphic dimensions and physics parameters of 'discs' on board
+
     def __init__(self, x, y, radius, color, mass):
+    # Defines initialised class of a Disc object
         # Coordinates and dimensions of the disc
         self.x = x
         self.y = y
@@ -17,71 +20,76 @@ class Disc:
         self.yVelocity = 0
 
     def isMoving(self):
-        # Will be used to detect a move is completed when none moving
+    # Used to check if a disc is in motion (to mark move completion)
+        # Disc is moving if either velocity component is zero
         return abs(self.vx) > 0 or abs(self.vy) > 0
 
     def move(self):
-        # Changing parameters according to velocity
-        self.x += self.vx
-        self.y += self.vy
+    # Used to move the position of a disc according to its velocity properties
+        # Changing coordinates according to velocity
+        self.x += self.xVelocity
+        self.y += self.yVelocity
+
+    def frictionResistance(self, friction, stoppingVelocity):
+        # Multiplying velocities by friction coefficients
+        self.xVelocity *= friction
+        self.yVelocity *= friction
+
+        # Specifying a stopping velocity once disc reaches considered stopped
+        if abs(self.vx) < stoppingVelocity:
+            self.vx = 0
+        if abs(self.vy) < stoppingVelocity:
+            self.vy = 0
 
 
-# Below classes will be changed to inherit from Disc once physics implemented
-class Coin:
+class Coin(Disc):
+# Inherits from Disc - but Coin also has a value and can be pocketed
+
     def __init__(self, value, x, y, radius, color):
+    # Defines initialised class of a Coin object (Disc + value, pocketed)
+        coinMass = 1 # in order to consider lighter than Striker
+        super().__init__(x, y, radius, color, coinMass)
         # Number of points the coin is worth
         self.value = value
-        # Coordinates and dimensions of the coin
-        self.x = x
-        self.y = y
-        self.radius = radius
-        # Coin's color for display
-        self.color = color
-        # Initialising coin as unpocketed
+        # Coins can be pocketed - initialised as unpocketed
         self.pocketed = False
 
-    def move(self, dx, dy):
-        self.x += dx
-        self.y += dy
+    def move(self):
+        # Only can move if not pocketed
+        if not self.pocketed:
+            # Inherits disc moving functionality
+            return super().move()
 
 
 class WhiteCoin(Coin):
+# Subclass of Coin but has a set value of 20 and color of white
     def __init__(self, x, y, radius):
         super().__init__(20, x, y, radius, 'white')
 
 
 class BlackCoin(Coin):
+# Subclass of Coin but has a set value of 10 and color of black
     def __init__(self, x, y, radius):
         super().__init__(10, x, y, radius, 'black')
 
 
 class QueenCoin(Coin):
+    # Subclass of Coin but has a set value of 50, red color and has a cover
     def __init__(self, x, y, radius):
         super().__init__(50, x, y, radius, 'red')
+        # Queen coin also needs a cover
         self.cover = False
 
 
-class Striker:
+class Striker(Disc):
+# Used to strike other coins - inherits from Disc for physics properties
+
     def __init__(self, x, y, radius, color):
-        # Coordinates and dimensions of the striker
-        self.x = x
-        self.y = y
-        self.radius = radius
-        # Striker's color for display
-        self.color = color
-
-    def moveStriker(self, x):
-        if self.dragging or not self.canAim():
-            return
-        r = self.striker.r
-        left = self.board.playX + r + 10
-        right = self.board.playX + self.board.playSize - r - 10
-        x = max(left, min(right, x))
-        self.striker.x = x
-
-    def move(self, dx, dy):
-        self.x += dx
-        self.y += dy
+    # Striker initialised as disc with mass=2 but also has a baseY
+        strikerMass = 2  # in order to consider heavier than coin
+        super().__init__(x, y, radius, color, strikerMass)
+        # Defining Striker object's base Y vertical as where it was created
+        self.baseY = y
 
     def strike(self, angle, speed):
         pass
@@ -159,7 +167,7 @@ class Carrom:
         # Setting Striker at its starting position
         strikerX = self.board.center[0]
         strikerY = self.board.playableY + (4 / 5 * self.board.playableSize)
-        self.striker = Striker(strikerX, strikerY, self.board.size / 30, 'blue')
+        self.striker = Striker(strikerX, strikerY, self.board.size/30, 'blue')
 
     def draw(self):
         # Drawing the Board
@@ -174,19 +182,21 @@ class Carrom:
         drawCircle(self.striker.x, self.striker.y, self.striker.radius,
                    fill=self.striker.color)
 
-    def moveStriker(self, x):
-        r = self.striker.radius
+    def moveStriker(self, cursorX):
+        # Defining striker's left and right bounds
         strikerLeftBound = (self.board.playableX + self.striker.radius
                             + self.board.size / 8)
         strikerRightBound = (self.board.playableX + self.board.playableSize -
                              self.striker.radius - self.board.size / 8)
-        if x < strikerLeftBound:
-            strikerX = strikerLeftBound
-        elif x > strikerRightBound:
-            strikerX = strikerRightBound
+
+        # Moving striker to only the bound if cursor has crossed it
+        if cursorX < strikerLeftBound:
+            self.striker.x = strikerLeftBound
+        elif cursorX > strikerRightBound:
+            self.striker.x = strikerRightBound
+        # Moving striker to the cursor's X position otherwise
         else:
-            strikerX = x
-        self.striker.x = strikerX
+            self.striker.x = cursorX
 
     # Physics functions (still in progress)
     def wallCollision(self, disc):
@@ -209,6 +219,61 @@ class Carrom:
         if disc.y + disc.radius > self.board.playableY + self.board.playSize:
             disc.y = self.board.playableY + self.board.size - disc.r
             disc.yVelocity *= -1  # reversing direction
+
+    def collide(self, disc1, disc2):
+        # Determining distance between the discs
+        dx = disc2.x - disc1.x
+        dy = disc2.y - disc1.y
+        distance = math.hypot(dx, dy)
+        # Overlap checks the penetration depth of the collision
+        overlap = disc1.radius + disc2.radius - distance
+
+        # If no overlap, have not yet collided
+        # also skip collision if distance exactly zero to avoid div by 0
+        if distance == 0 or overlap <= 0:
+            # Skip the collision
+            return
+
+        # Calculate the collision normal (unit vector from disc1 to disc2)
+        collisionNormalX = dx / distance
+        collisionNormalY = dy / distance
+
+        # Reverse the overlap that has been made first
+        disc1.x -= collisionNormalX * overlap / 2
+        disc1.y -= collisionNormalY * overlap / 2
+        disc2.x += collisionNormalX * overlap / 2
+        disc2.y += collisionNormalY * overlap / 2
+
+        # Calculating relative velocities (difference between d1.v and d2.v)
+        relativeXVelocity = disc1.xVelocity - disc2.xVelocity
+        relativeYVelocity = disc1.yVelocity - disc2.yVelocity
+
+        # Calculating dot product of relative velocity with collision normal
+        normalVelocityComponent = (
+                relativeXVelocity * collisionNormalX +
+                relativeYVelocity * collisionNormalY
+        )
+
+        # Negative normal velocity represents discs are moving apart:
+        if normalVelocityComponent > 0:
+            # impulse is not applied in this case
+            return
+
+        # Calculating impulse magnitude from formula for simple 1D collision
+        impulseMagnitude = ( (-(1 + self.elasticity) * normalVelocityComponent)
+                             / (1 / disc1.mass + 1 / disc2.mass) )
+
+        # Calculating x and y components for the impulse calculated
+        # the magnitude in direction of the collisionNormal's components
+        xImpulse = collisionNormalX * impulseMagnitude
+        yImpulse = collisionNormalY * impulseMagnitude
+
+        # Updating x and y components of disc velocities
+        # adding impulse/mass as per conservation of momentum
+        disc1.xVelocity += xImpulse / disc1.mass
+        disc1.yVelocity += yImpulse / disc1.mass
+        disc2.xVelocity -= xImpulse / disc2.mass
+        disc2.yVelocity -= yImpulse / disc2.mass
 
 
 def onAppStart(app):
