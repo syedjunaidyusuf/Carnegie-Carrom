@@ -278,20 +278,20 @@ class Carrom:
             disc.x = self.board.playableX + disc.radius
             disc.xVelocity *= -1  # reversing direction
 
-        # Right wall
-        if disc.x + disc.radius > self.board.playableX + self.board.size:
-            disc.x = self.board.playableX + self.board.size - disc.radius
-            disc.xVelocity *= -1 # reversing direction
+            # Right wall
+            if disc.x + disc.radius > self.board.playableX + self.board.size:
+                disc.x = self.board.playableX + self.board.size - disc.radius
+                disc.xVelocity *= -1  # reversing direction
 
-        # Top wall
-        if disc.y - disc.radius < self.board.playableY:
-            disc.y = self.board.playableY + disc.radius
-            disc.yVelocity *= -1  # reversing direction
+            # Top wall
+            if disc.y - disc.radius < self.board.playableY:
+                disc.y = self.board.playableY + disc.radius
+                disc.yVelocity *= -1  # reversing direction
 
-        # Bottom wall
-        if disc.y + disc.radius > self.board.playableY + self.board.size:
-            disc.y = self.board.playableY + self.board.size - disc.radius
-            disc.yVelocity *= -1  # reversing direction
+            # Bottom wall
+            if disc.y + disc.radius > self.board.playableY + self.board.size:
+                disc.y = self.board.playableY + self.board.size - disc.radius
+                disc.yVelocity *= -1  # reversing direction
 
     def collide(self, disc1, disc2):
         # Determining distance between the discs
@@ -348,8 +348,30 @@ class Carrom:
         disc2.xVelocity -= xImpulse / disc2.mass
         disc2.yVelocity -= yImpulse / disc2.mass
 
+
+    def updateGame(self):
+    # Called by OnStep:
+    # constantly updates the game by calling Carrom's methods
+
+        # Updating all the discs
+        for disc in self.discs:
+            disc.move() # moving the discs if necessary
+            self.wallCollision(disc) # computing wall collisions if necessary
+            # Ensuring friction applies for deceleration
+            disc.frictionResistance(self.friction, self.stoppingVelocity)
+
+        # Computing collisions if necessary for all possible pairs
+        for i in range(len(self.discs)):
+            for j in range(i+1, len(self.discs)):
+                self.collide(self.discs[i], self.discs[j])
+
+
+
 def onAppStart(app):
     app.game = Carrom(app)
+
+def onStep(app):
+    app.game.updateGame()
 
 def onMousePress(app, x, y):
     app.game.strikerAimDragStart(x, y)
