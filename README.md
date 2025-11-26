@@ -44,6 +44,28 @@ For each disc, I will store as properties position vectors, velocity vectors, ma
 For collisions between discs, I will use formulae using the conservation of momentum based on their mass, velocity etc. in order to ensure the collisions are simulated realistically and scientifically. I will use this while also considering the effect of the friction coefficient of discs and the board. As for collisions between discs and a wall, I will use the coefficient of restitution formulae in order to simulate them.
 I will ensure a realistic user experience by allowing the user to choose the type of striker and the power with which a shot is taken, which will affect the mass and velocity of the striker respectively.
 
+
+### Timeline Plan
+_A timeline for when you intend to complete the major features of the project._
+
+23rd November - Graphics to setup board and pieces
+25th November - Implementing model to allow motion of pieces. Allowing user to shoot striker
+26th November - Implementing collision physics in order to allow the user to play. Resetting striker back etc.
+28th November - Simulating game through points tracking and incorporating rules such as queen cover etc.
+30th November - Implementing multiplayer. Creating game model with widgets and interface to play an actual game.
+1st December - Completion of menus and user interface to complete the project. Submission.
+
+
+### Module List
+
+_A list of all external modules/hardware/technologies you are planning to use in your project. Note that any such modules must be approved by a tech demo. If you are not planning to use any additional modules, that’s okay, just say so._
+
+N/A - not planning to use any additional modules.
+
+
+### TP2 Update 
+
+1. Specifying Physics algorithmic plan:
 As per TP2, below are the Physics-related formulae I have used thus far.
 Note that these have been taken and cited from 2D model of Rigid Body Dynamics (Hecker, 1997):
 https://chrishecker.com/Rigid_Body_Dynamics
@@ -127,19 +149,14 @@ Note that these formulae have been applied from 2D model of Rigid Body Dynamics 
 https://chrishecker.com/Rigid_Body_Dynamics
 
 
-### Timeline Plan
-_A timeline for when you intend to complete the major features of the project._
+2. Slightly modifying timeline:
+I have met the physics updates I was planning to make for this stage by 26th November. However, the only exception is that the striker reset has not yet been implemented. Thus, I will refine this in my planned schedule by adding it as a separate checkpoint for 27th November.
 
+Below is my updated timeline as per the change:
 23rd November - Graphics to setup board and pieces
 25th November - Implementing model to allow motion of pieces. Allowing user to shoot striker
-26th November - Implementing collision physics in order to allow the user to play. Resetting striker back etc.
+26th November - Implementing collision physics in order to allow the user to play. Including wall and disc-to-disc collisions, friction etc.
+27th November - Making the striker reset so the user can continously play with consecutive turns.
 28th November - Simulating game through points tracking and incorporating rules such as queen cover etc.
 30th November - Implementing multiplayer. Creating game model with widgets and interface to play an actual game.
 1st December - Completion of menus and user interface to complete the project. Submission.
-
-
-### Module List
-
-_A list of all external modules/hardware/technologies you are planning to use in your project. Note that any such modules must be approved by a tech demo. If you are not planning to use any additional modules, that’s okay, just say so._
-
-N/A - not planning to use any additional modules.
