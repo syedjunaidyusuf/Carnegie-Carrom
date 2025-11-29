@@ -37,9 +37,9 @@ class Disc:
 
         # Specifying a stopping velocity once disc reaches considered stopped
         if abs(self.xVelocity) < stoppingVelocity:
-            self.vx = 0
+            self.xVelocity = 0
         if abs(self.yVelocity) < stoppingVelocity:
-            self.vy = 0
+            self.yVelocity = 0
 
 
 class Coin(Disc):
@@ -188,6 +188,9 @@ class Carrom:
         self.powerScale = self.board.size / 3000  # shot power per unit pixel
         self.maxShotSpeed = self.board.size / 25  # max speed considered
 
+        # Boolean to track turn in-progress for new turn striker reset
+        self.turnInProgress = False
+
     def draw(self):
     # Draws required components for the Carrom game (discs, board etc)
         # Drawing the Board
@@ -209,6 +212,7 @@ class Carrom:
             drawLine(aimerStartX, aimerStartY, aimerDraggedX, aimerDraggedY,
                      fill='red', lineWidth=2)
 
+
     def moveStriker(self, cursorX):
     # Moves the striker with user's mouse within its bounded base
         # Defining striker's left and right bounds
@@ -216,6 +220,10 @@ class Carrom:
                             + self.board.size / 8)
         strikerRightBound = (self.board.playableX + self.board.playableSize -
                              self.striker.radius - self.board.size / 8)
+
+        # Not allowing the user to move until previous turn is over
+        if self.turnInProgress or self.striker.y != self.striker.baseY:
+            return
 
         # Moving striker to only the bound if cursor has crossed it
         if cursorX < strikerLeftBound:
@@ -225,6 +233,7 @@ class Carrom:
         # Moving striker to the cursor's X position otherwise
         else:
             self.striker.x = cursorX
+
 
     def turnComplete(self):
     # Verifies turn completion once all discs stopped moving
@@ -283,6 +292,7 @@ class Carrom:
             # Setting striker's velocity to shot speed's components
             self.striker.xVelocity = (dx / dragAimDistance) * shotSpeed
             self.striker.yVelocity = (dy / dragAimDistance) * shotSpeed
+            self.turnInProgress = True
 
     # Physics functions (still in progress)
     def wallCollision(self, disc):
@@ -333,8 +343,8 @@ class Carrom:
         disc2.y += collisionNormalY * overlap / 2
 
         # Calculating relative velocities (difference between d1.v and d2.v)
-        relativeXVelocity = disc1.xVelocity - disc2.xVelocity
-        relativeYVelocity = disc1.yVelocity - disc2.yVelocity
+        relativeXVelocity = disc2.xVelocity - disc1.xVelocity
+        relativeYVelocity = disc2.yVelocity - disc1.yVelocity
 
         # Calculating dot product of relative velocity with collision normal
         normalVelocityComponent = (
@@ -360,11 +370,17 @@ class Carrom:
 
         # Updating x and y components of disc velocities
         # adding impulse/mass as per conservation of momentum
-        disc1.xVelocity += xImpulse / disc1.mass
-        disc1.yVelocity += yImpulse / disc1.mass
-        disc2.xVelocity -= xImpulse / disc2.mass
-        disc2.yVelocity -= yImpulse / disc2.mass
+        disc1.xVelocity -= xImpulse / disc1.mass
+        disc1.yVelocity -= yImpulse / disc1.mass
+        disc2.xVelocity += xImpulse / disc2.mass
+        disc2.yVelocity += yImpulse / disc2.mass
 
+
+    def resetStriker(self):
+        self.striker.xVelocity = 0
+        self.striker.yVelocity = 0
+        self.striker.y = self.striker.baseY
+        self.striker.x = self.board.center[0]
 
     def updateGame(self):
     # Called by OnStep:
@@ -382,6 +398,10 @@ class Carrom:
             for j in range(i+1, len(self.discs)):
                 self.collide(self.discs[i], self.discs[j])
 
+        # Updating turnInProgress once turn is complete and resetting striker
+        if self.turnInProgress and self.turnComplete():
+            self.turnInProgress = False
+            self.resetStriker()
 
 
 def onAppStart(app):
@@ -407,4 +427,3 @@ def redrawAll(app):
 
 
 runApp(width=800, height=800)
-
