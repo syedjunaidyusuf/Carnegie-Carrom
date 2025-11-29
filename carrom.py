@@ -294,6 +294,31 @@ class Carrom:
             self.striker.yVelocity = (dy / dragAimDistance) * shotSpeed
             self.turnInProgress = True
 
+    def checkPockets(self):
+        # Checking each coin if it is pocketed in any of the board's pockets
+        for coin in self.coins:
+            if not coin.pocketed:
+                for (pocketX, pocketY, pocketRadius) in self.board.pockets:
+                    # Calculating distance of coin's center to pocket center
+                    distance = math.sqrt( (coin.x - pocketX)**2
+                                         + (coin.y - pocketY)**2 )
+
+                    # Checking if distance is within radius (so coin in pocket)
+                    if distance <= pocketRadius:
+                        # Marking coin as pocketed and removing from board
+                        coin.pocketed = True
+                        self.coins.remove(coin)
+
+    def resetStriker(self):
+        # Resets the striker back to its baseline position for new turn
+        # Resetting striker's coordinates
+        self.striker.y = self.striker.baseY
+        self.striker.x = self.board.center[0]
+
+        # Making stationary by setting velocity components to zero
+        self.striker.xVelocity = 0
+        self.striker.yVelocity = 0
+
     # Physics functions (still in progress)
     def wallCollision(self, disc):
     # Verifies and computes collisions of discs with the wall
@@ -376,15 +401,9 @@ class Carrom:
         disc2.yVelocity += yImpulse / disc2.mass
 
 
-    def resetStriker(self):
-        self.striker.xVelocity = 0
-        self.striker.yVelocity = 0
-        self.striker.y = self.striker.baseY
-        self.striker.x = self.board.center[0]
-
-    def updateGame(self):
     # Called by OnStep:
-    # constantly updates the game by calling Carrom's methods
+    def updateGame(self):
+    # Constantly updates the game by calling Carrom's methods
 
         # Updating all the discs
         for disc in self.discs:
@@ -398,10 +417,14 @@ class Carrom:
             for j in range(i+1, len(self.discs)):
                 self.collide(self.discs[i], self.discs[j])
 
+        # Checking all pockets to ensure coins are pocketed
+        self.checkPockets()
+
         # Updating turnInProgress once turn is complete and resetting striker
         if self.turnInProgress and self.turnComplete():
             self.turnInProgress = False
             self.resetStriker()
+
 
 
 def onAppStart(app):
