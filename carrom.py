@@ -1,142 +1,7 @@
-from cmu_graphics import *
 import math
-
-
-class Disc:
-# Class to store graphic dimensions and physics parameters of 'discs' on board
-
-    def __init__(self, x, y, radius, color, mass):
-    # Defines initialised class of a Disc object
-        # Coordinates and dimensions of the disc
-        self.x = x
-        self.y = y
-        self.radius = radius
-        # Disc's color for display
-        self.color = color
-
-        # Parameters to later implement Physics
-        self.mass = mass
-        self.xVelocity = 0
-        self.yVelocity = 0
-
-    def isMoving(self):
-    # Used to check if a disc is in motion (to mark move completion)
-        # Disc is moving if either velocity component is zero
-        return abs(self.xVelocity) > 0 or abs(self.yVelocity) > 0
-
-    def move(self):
-    # Used to move the position of a disc according to its velocity properties
-        # Changing coordinates according to velocity
-        self.x += self.xVelocity
-        self.y += self.yVelocity
-
-    def frictionResistance(self, friction, stoppingVelocity):
-        # Multiplying velocities by friction coefficients
-        self.xVelocity *= friction
-        self.yVelocity *= friction
-
-        # Specifying a stopping velocity once disc reaches considered stopped
-        if abs(self.xVelocity) < stoppingVelocity:
-            self.xVelocity = 0
-        if abs(self.yVelocity) < stoppingVelocity:
-            self.yVelocity = 0
-
-
-class Coin(Disc):
-# Inherits from Disc - but Coin also has a value and can be pocketed
-
-    def __init__(self, value, x, y, radius, color):
-    # Defines initialised class of a Coin object (Disc + value, pocketed)
-        coinMass = 1 # in order to consider lighter than Striker
-        super().__init__(x, y, radius, color, coinMass)
-        # Number of points the coin is worth
-        self.value = value
-        # Coins can be pocketed - initialised as unpocketed
-        self.pocketed = False
-
-    def move(self):
-        # Only can move if not pocketed
-        if not self.pocketed:
-            # Inherits disc moving functionality
-            return super().move()
-
-
-class WhiteCoin(Coin):
-# Subclass of Coin but has a set value of 20 and color of white
-    def __init__(self, x, y, radius):
-        super().__init__(20, x, y, radius, 'white')
-
-
-class BlackCoin(Coin):
-# Subclass of Coin but has a set value of 10 and color of black
-    def __init__(self, x, y, radius):
-        super().__init__(10, x, y, radius, 'black')
-
-
-class QueenCoin(Coin):
-    # Subclass of Coin but has a set value of 50, red color and has a cover
-    def __init__(self, x, y, radius):
-        super().__init__(50, x, y, radius, 'red')
-        # Queen coin also needs a cover
-        self.cover = False
-
-
-class Striker(Disc):
-# Used to strike other coins - inherits from Disc for physics properties
-
-    def __init__(self, x, y, radius, color):
-    # Striker initialised as disc with mass=2 but also has a baseY
-        strikerMass = 2  # in order to consider heavier than coin
-        super().__init__(x, y, radius, color, strikerMass)
-        # Defining Striker object's base Y vertical as where it was created
-        self.baseY = y
-
-
-class Board:
-# Board object contains the board display in terms of dimensions, pockets etc
-    def __init__(self, x, y, size):
-        # Assigning board's parameter properties
-        self.x = x
-        self.y = y
-        self.size = size
-
-        # Board's dimensions
-        frameWidth = size / 20
-        self.playableX = x + frameWidth
-        self.playableY = y + frameWidth
-        self.playableSize = size - (frameWidth * 2)
-        self.center = (x + size / 2, y + size / 2)
-
-        # Board's pockets
-        self.pocketRadius = size / 30
-        # Storing pockets as list of tuples in the form (x, y, radius)
-        self.pockets = [
-            (self.playableX, self.playableY, self.pocketRadius),
-            (self.playableX + self.playableSize, self.playableY,
-             self.pocketRadius),
-            (self.playableX, self.playableY + self.playableSize,
-             self.pocketRadius),
-            (self.playableX + self.playableSize,
-             self.playableY + self.playableSize, self.pocketRadius)
-        ]
-
-    def draw(self):
-    # Draws the board onto the CMU Graphics canvas
-        # Drawing board frame
-        drawRect(self.x, self.y, self.size, self.size,
-                 fill=rgb(210, 180, 140),
-                 border='saddleBrown', borderWidth=14)
-
-        # Drawing playable area
-        drawRect(self.playableX, self.playableY, self.playableSize,
-                 self.playableSize, fill=rgb(240, 218, 181),
-                 border='sienna', borderWidth=3)
-
-        # Drawing pockets in corners
-        for (pocketX, pocketY, pocketRadius) in self.pockets:
-            drawCircle(pocketX, pocketY, pocketRadius, fill='black',
-                       border='white')
-
+from cmu_graphics import *
+from pieces import Coin, WhiteCoin, BlackCoin, QueenCoin, Striker
+from board import Board
 
 class Carrom:
 # Class to control a game of Carrom. Contains and controls the board & discs
@@ -186,20 +51,23 @@ class Carrom:
         # Other game parameters
         # for the user's striker aiming power (according to drag):
         self.powerScale = self.board.size / 3000  # shot power per unit pixel
-        self.maxShotSpeed = self.board.size / 25  # max speed considered
+        self.maxShotSpeed = self.board.size / 25  # max speed limit considered
 
         # Boolean to track turn in-progress for new turn striker reset
         self.turnInProgress = False
+
+        # Rotation angle of board in order to rotate from player to player
+        self.rotationAngle = 0
 
     def draw(self):
     # Draws required components for the Carrom game (discs, board etc)
         # Drawing the Board
         self.board.draw()
 
-        # Drawing the unpocketed coins
+        # Drawing the unpocketed coins and those still fading/falling
         for coin in self.coins:
-            if not coin.pocketed:
-                drawCircle(coin.x, coin.y, coin.radius, fill=coin.color)
+            if (not coin.pocketed) or coin.falling:
+                coin.drawCoin()
 
         # Drawing striker
         drawCircle(self.striker.x, self.striker.y, self.striker.radius,
@@ -298,16 +166,28 @@ class Carrom:
         # Checking each coin if it is pocketed in any of the board's pockets
         for coin in self.coins:
             if not coin.pocketed:
+
+                # Defining tipping factor for realistic pocketing
+                tippingFactor = 0.45  # portion of coin's radius needed to tip in
+
                 for (pocketX, pocketY, pocketRadius) in self.board.pockets:
                     # Calculating distance of coin's center to pocket center
-                    distance = math.sqrt( (coin.x - pocketX)**2
-                                         + (coin.y - pocketY)**2 )
+                    distance = math.sqrt((coin.x - pocketX)**2
+                                         + (coin.y - pocketY)**2)
 
-                    # Checking if distance is within radius (so coin in pocket)
-                    if distance <= pocketRadius:
-                        # Marking coin as pocketed and removing from board
+                    # Determining realistic tipping distance for coin to fall in
+                    tippingDistance = pocketRadius + coin.radius * tippingFactor
+
+                    # Checking if distance within realistic pocketing threshold
+                    if distance <= tippingDistance:
+                        # Marking coin as pocketed and starting fall animation
                         coin.pocketed = True
-                        self.coins.remove(coin)
+                        coin.falling = True
+                        coin.targetPocket = (pocketX, pocketY)
+                        # Coin's velocities no longer needed once falling
+                        coin.xVelocity = 0
+                        coin.yVelocity = 0
+                        break
 
     def resetStriker(self):
         # Resets the striker back to its baseline position for new turn
@@ -328,9 +208,9 @@ class Carrom:
             disc.xVelocity *= -1  # reversing direction
 
         # Right wall
-        if disc.x + disc.radius > self.board.playableX+self.board.playableSize:
+        if disc.x + disc.radius > self.board.playableX + self.board.playableSize:
             disc.x = self.board.playableX + self.board.playableSize - disc.radius
-            disc.xVelocity *= -1 # reversing direction
+            disc.xVelocity *= -1  # reversing direction
 
         # Top wall
         if disc.y - disc.radius < self.board.playableY:
@@ -338,7 +218,7 @@ class Carrom:
             disc.yVelocity *= -1  # reversing direction
 
         # Bottom wall
-        if disc.y + disc.radius > self.board.playableY+self.board.playableSize:
+        if disc.y + disc.radius > self.board.playableY + self.board.playableSize:
             disc.y = self.board.playableY + self.board.playableSize - disc.radius
             disc.yVelocity *= -1  # reversing direction
 
@@ -407,46 +287,71 @@ class Carrom:
 
         # Updating all the discs
         for disc in self.discs:
-            disc.move() # moving the discs if necessary
-            self.wallCollision(disc) # computing wall collisions if necessary
+
+            # If disc is a coin falling into a pocket, display fall animation
+            if isinstance(disc, Coin) and disc.pocketed and disc.falling:
+                # Moving the coin towards its target pocket center
+                pocketX, pocketY = disc.targetPocket
+                dx = pocketX - disc.x
+                dy = pocketY - disc.y
+                distance = math.sqrt(dx**2 + dy**2)
+
+                # Moving fraction of remaining distance per frame
+                if distance > 0:
+                    fallSpeed = 0.25
+                    disc.x += dx * fallSpeed
+                    disc.y += dy * fallSpeed
+
+                # Shrinking radius for falling effect
+                disc.radius -= disc.shrinkRate
+                if disc.radius < 0:
+                    disc.radius = 0
+
+                # Fading out coin opacity
+                disc.opacity -= disc.fadeRate
+                if disc.opacity < 0:
+                    disc.opacity = 0
+
+                # Once fully shrunk and faded, stopping fall animation
+                if disc.radius == 0 and disc.opacity == 0:
+                    disc.falling = False
+                # Falling coins do not collide with walls or experience friction
+                continue # exits loop for falling coins
+
+            # moving the discs if necessary
+            disc.move()
+            # computing wall collisions if necessary
+            self.wallCollision(disc)
             # Ensuring friction applies for deceleration
             disc.frictionResistance(self.friction, self.stoppingVelocity)
 
         # Computing collisions if necessary for all possible pairs
         for i in range(len(self.discs)):
             for j in range(i+1, len(self.discs)):
-                self.collide(self.discs[i], self.discs[j])
+                disc1 = self.discs[i]
+                disc2 = self.discs[j]
+
+                # Skipping collisions for coins that are pocketed or falling
+                if isinstance(disc1, Coin) and (disc1.pocketed or disc1.falling):
+                    continue
+                if isinstance(disc2, Coin) and (disc2.pocketed or disc2.falling):
+                    continue
+                # Otherwise carrying out
+                self.collide(disc1, disc2)
 
         # Checking all pockets to ensure coins are pocketed
         self.checkPockets()
+
+        # Removing coins that have finished falling and fading out
+        for coin in list(self.coins):
+            if coin.pocketed and not coin.falling and coin.opacity == 0:
+                self.coins.remove(coin)
+
+        # Updating discs list after removing any pocketed coins
+        self.discs = self.coins + [self.striker]
 
         # Updating turnInProgress once turn is complete and resetting striker
         if self.turnInProgress and self.turnComplete():
             self.turnInProgress = False
             self.resetStriker()
 
-
-
-def onAppStart(app):
-    app.game = Carrom(app)
-
-def onStep(app):
-    app.game.updateGame()
-
-def onMousePress(app, x, y):
-    app.game.strikerAimDragStart(x, y)
-
-def onMouseDrag(app, x, y):
-    app.game.updateStrikerAim(x, y)
-
-def onMouseRelease(app, x, y):
-    app.game.releaseStrikerAimDrag(x, y)
-
-def onMouseMove(app, x, y):
-    app.game.moveStriker(x)
-
-def redrawAll(app):
-    app.game.draw()
-
-
-runApp(width=800, height=800)
