@@ -50,7 +50,7 @@ class Carrom:
 
         # Other game parameters
         # for the user's striker aiming power (according to drag):
-        self.powerScale = self.board.size / 3000  # shot power per unit pixel
+        self.powerScale = self.board.size / 4000  # shot power per unit pixel
         self.maxShotSpeed = self.board.size / 25  # max speed limit considered
 
         # Boolean to track turn in-progress for new turn striker reset
@@ -67,27 +67,80 @@ class Carrom:
         # Drawing the unpocketed coins and those still fading/falling
         for coin in self.coins:
             if (not coin.pocketed) or coin.falling:
-                coin.drawCoin()
+                coin.draw()
 
         # Drawing striker
-        drawCircle(self.striker.x, self.striker.y, self.striker.radius,
-                   fill=self.striker.color)
+        self.striker.draw()
 
-        # Drawing striker's aimer
+        # Drawing striker's aimer as an arrow
         if self.draggingAim:
-            aimerStartX, aimerStartY = self.dragAimStartPosition
-            aimerDraggedX, aimerDraggedY = self.strikerAimDraggedPosition
-            drawLine(aimerStartX, aimerStartY, aimerDraggedX, aimerDraggedY,
-                     fill='red', lineWidth=2)
+            self.drawStrikerAimer()
 
+    def drawStrikerAimer(self):
+        # Determining aimer arrow line
+        startX, startY = self.dragAimStartPosition
+        cursorX, cursorY = self.strikerAimDraggedPosition
+
+        # Computing vector from striker to start of the drag
+        dx = startX - cursorX
+        dy = startY - cursorY
+        distance = math.sqrt(dx ** 2 + dy ** 2)
+
+        # Only draw arrow if drag is non-negligible
+        if distance >= 5:
+            # Same power logic as shot
+            # ensures arrow doesn't grow beyond max shot power
+            shotSpeed = distance * self.powerScale
+            if shotSpeed > self.maxShotSpeed:
+                shotSpeed = self.maxShotSpeed
+
+            # Arrow length scales with shot power
+            maxArrowLength = self.board.size / 6
+            arrowLength = maxArrowLength * (shotSpeed / self.maxShotSpeed)
+
+            # Normalised direction unit-vector of shot
+            unitX = dx / distance
+            unitY = dy / distance
+
+            # Tip of the arrow
+            arrowTipX = self.striker.x + unitX * arrowLength
+            arrowTipY = self.striker.y + unitY * arrowLength
+
+            # Arrow head parameters
+            arrowHeadAngle = math.radians(25)
+            arrowHeadLength = arrowLength * 0.25
+
+            # Base of the arrow head (shaft stops here)
+            arrowHeadBaseX = arrowTipX - unitX * arrowHeadLength * 0.6
+            arrowHeadBaseY = arrowTipY - unitY * arrowHeadLength * 0.6
+
+            # Shaft of the arrow (thicker, no extra spike at the tip)
+            drawLine(self.striker.x, self.striker.y,
+                     arrowHeadBaseX, arrowHeadBaseY,
+                     fill='red', lineWidth=5)
+
+            # Drawing Arrow Head's unit vectors
+            leftUnitX = unitX * math.cos(arrowHeadAngle) - unitY * math.sin(arrowHeadAngle)
+            leftUnitY = unitX * math.sin(arrowHeadAngle) + unitY * math.cos(arrowHeadAngle)
+            rightUnitX = unitX * math.cos(-arrowHeadAngle) - unitY * math.sin(-arrowHeadAngle)
+            rightUnitY = unitX * math.sin(-arrowHeadAngle) + unitY * math.cos(-arrowHeadAngle)
+            # Using unit vectors to draw the arrow as a vector
+            leftX = arrowTipX - leftUnitX * arrowHeadLength
+            leftY = arrowTipY - leftUnitY * arrowHeadLength
+            rightX = arrowTipX - rightUnitX * arrowHeadLength
+            rightY = arrowTipY - rightUnitY * arrowHeadLength
+
+            # Drawing final arrow aimer as a red chargeable arrow
+            drawPolygon(arrowTipX, arrowTipY, leftX, leftY, rightX, rightY,
+                        fill='red')
 
     def moveStriker(self, cursorX):
     # Moves the striker with user's mouse within its bounded base
         # Defining striker's left and right bounds
         strikerLeftBound = (self.board.playableX + self.striker.radius
-                            + self.board.size / 8)
+                            + self.board.size / 5)
         strikerRightBound = (self.board.playableX + self.board.playableSize -
-                             self.striker.radius - self.board.size / 8)
+                             self.striker.radius - self.board.size / 5)
 
         # Not allowing the user to move until previous turn is over
         if self.turnInProgress or self.striker.y != self.striker.baseY:
@@ -168,14 +221,14 @@ class Carrom:
             if not coin.pocketed:
 
                 # Defining tipping factor for realistic pocketing
-                tippingFactor = 0.45  # portion of coin's radius needed to tip in
+                tippingFactor = 0.4  # portion of coin's radius needed to tip in
 
                 for (pocketX, pocketY, pocketRadius) in self.board.pockets:
                     # Calculating distance of coin's center to pocket center
                     distance = math.sqrt((coin.x - pocketX)**2
                                          + (coin.y - pocketY)**2)
 
-                    # Determining realistic tipping distance for coin to fall in
+                    # Determining required tipping distance for coin to fall in
                     tippingDistance = pocketRadius + coin.radius * tippingFactor
 
                     # Checking if distance within realistic pocketing threshold
@@ -184,10 +237,6 @@ class Carrom:
                         coin.pocketed = True
                         coin.falling = True
                         coin.targetPocket = (pocketX, pocketY)
-                        # Coin's velocities no longer needed once falling
-                        coin.xVelocity = 0
-                        coin.yVelocity = 0
-                        break
 
     def resetStriker(self):
         # Resets the striker back to its baseline position for new turn
