@@ -184,10 +184,14 @@ class CarromTraining:
                      fill='red', lineWidth=5)
 
             # Drawing Arrow Head's unit vectors
-            leftUnitX = unitX * math.cos(arrowHeadAngle) - unitY * math.sin(arrowHeadAngle)
-            leftUnitY = unitX * math.sin(arrowHeadAngle) + unitY * math.cos(arrowHeadAngle)
-            rightUnitX = unitX * math.cos(-arrowHeadAngle) - unitY * math.sin(-arrowHeadAngle)
-            rightUnitY = unitX * math.sin(-arrowHeadAngle) + unitY * math.cos(-arrowHeadAngle)
+            leftUnitX = (unitX * math.cos(arrowHeadAngle)
+                         - unitY * math.sin(arrowHeadAngle))
+            leftUnitY = (unitX * math.sin(arrowHeadAngle)
+                         + unitY * math.cos(arrowHeadAngle))
+            rightUnitX = (unitX * math.cos(-arrowHeadAngle)
+                          - unitY * math.sin(-arrowHeadAngle))
+            rightUnitY = (unitX * math.sin(-arrowHeadAngle)
+                          + unitY * math.cos(-arrowHeadAngle))
             # Using unit vectors to draw the arrow as a vector
             leftX = arrowTipX - leftUnitX * arrowHeadLength
             leftY = arrowTipY - leftUnitY * arrowHeadLength
@@ -243,8 +247,8 @@ class CarromTraining:
         # allowing user to drag striker aim
         if self.turnComplete() and self.striker.legalPosition:
             # Checking distance of cursor click to striker center
-            cursorToStrikerCenter = (math.sqrt((cursorX - self.striker.x) ** 2 +
-                                               (cursorY - self.striker.y) ** 2))
+            cursorToStrikerCenter =(math.sqrt((cursorX - self.striker.x) ** 2 +
+                                               (cursorY - self.striker.y)**2))
             # Ensuring the cursor clicked within the striker
             if cursorToStrikerCenter <= self.striker.radius:
                 self.draggingAim = True  # aimer is being dragged
@@ -293,7 +297,7 @@ class CarromTraining:
             if not coin.pocketed:
 
                 # Defining tipping factor for realistic pocketing
-                tippingFactor = 0.4  # portion of coin's radius needed to tip in
+                tippingFactor = 0.4  #portion of coin's radius needed to tip in
 
                 for (pocketX, pocketY, pocketRadius) in self.board.pockets:
                     # Calculating distance of coin's center to pocket center
@@ -353,7 +357,8 @@ class CarromTraining:
             disc.xVelocity *= -1  # reversing direction
 
         # Right wall
-        if disc.x + disc.radius > self.board.playableX + self.board.playableSize:
+        if disc.x + disc.radius > (self.board.playableX
+                                   + self.board.playableSize):
             disc.x = self.board.playableX + self.board.playableSize - disc.radius
             disc.xVelocity *= -1  # reversing direction
 
@@ -363,8 +368,10 @@ class CarromTraining:
             disc.yVelocity *= -1  # reversing direction
 
         # Bottom wall
-        if disc.y + disc.radius > self.board.playableY + self.board.playableSize:
-            disc.y = self.board.playableY + self.board.playableSize - disc.radius
+        if (disc.y + disc.radius >
+                self.board.playableY + self.board.playableSize):
+            disc.y = (self.board.playableY + self.board.playableSize
+                      - disc.radius)
             disc.yVelocity *= -1  # reversing direction
 
     def collide(self, disc1, disc2):
