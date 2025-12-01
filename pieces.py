@@ -73,6 +73,10 @@ class Coin(Disc):
         # Draw only when not pocketed (unless falling status)
         if not self.pocketed or self.falling:
 
+            # If coin has fully shrunk or fully faded, do not draw
+            if self.radius <= 0 or self.opacity <= 0:
+                return
+
             # Coin's outer base
             drawCircle(self.x, self.y, self.radius,
                        fill=self.color,
@@ -98,6 +102,7 @@ class Coin(Disc):
                        opacity=self.opacity)
 
 
+
 class WhiteCoin(Coin):
 # Subclass of Coin but has a set value of 20 and color of white
     def __init__(self, x, y, radius):
@@ -121,9 +126,9 @@ class QueenCoin(Coin):
 class Striker(Disc):
 # Used to strike other coins - inherits from Disc for physics properties
 
-    def __init__(self, x, y, radius, color):
+    def __init__(self, x, y, radius, color, mass):
     # Striker initialised as disc with larger mass and baseY
-        strikerMass = 2  # in order to consider heavier than coin
+        strikerMass = mass  # in order to consider heavier than coin
         super().__init__(x, y, radius, color, strikerMass)
         # Defining Striker object's base Y vertical as where it was created
         self.baseY = y
@@ -212,3 +217,4 @@ class Striker(Disc):
                         fill='white',
                         border='white',
                         opacity=strikerOpacity)
+
