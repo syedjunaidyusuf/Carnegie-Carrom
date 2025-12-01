@@ -1,4 +1,5 @@
 from cmu_graphics import *
+import math
 
 class Disc:
 # Class to store graphic dimensions and physics parameters of 'discs' on board
@@ -67,7 +68,7 @@ class Coin(Disc):
             # Inherits disc moving functionality
             return super().move()
 
-    def drawCoin(self):
+    def draw(self):
     # Draws the Coin onto the canvas
         # Draw only when not pocketed (unless falling status)
         if not self.pocketed or self.falling:
@@ -78,7 +79,7 @@ class Coin(Disc):
                        border='black', borderWidth=2,
                        opacity=self.opacity)
 
-            # Drawing small inner ring in coin for aesthetic
+            # Drawing small inner ring in coin for aesthetic look
             if self.color == 'white':
                 ringColor = rgb(210, 210, 210)
             elif self.color == 'firebrick':
@@ -116,12 +117,98 @@ class QueenCoin(Coin):
         # Queen coin also needs a cover
         self.cover = False
 
+
 class Striker(Disc):
 # Used to strike other coins - inherits from Disc for physics properties
 
     def __init__(self, x, y, radius, color):
-    # Striker initialised as disc with mass=2 but also has a baseY
+    # Striker initialised as disc with larger mass and baseY
         strikerMass = 2  # in order to consider heavier than coin
         super().__init__(x, y, radius, color, strikerMass)
         # Defining Striker object's base Y vertical as where it was created
         self.baseY = y
+
+        # Flag for legal position (to not allow striker over coins)
+        self.legalPosition = True
+
+    def draw(self):
+    # Draws the Striker onto the canvas
+        # Striker is less opaque if in illegal position
+        strikerOpacity = 100 if self.legalPosition else 40
+
+        # Center and radius for cleaner variable names
+        # Base Green disc
+        drawCircle(self.x, self.y, self.radius,
+                   fill='darkGreen',
+                   border='black', borderWidth=self.radius * 0.10,
+                   opacity=strikerOpacity)
+
+        # Drawing floral pattern on green disc
+        # Inner ring (white ring inside the base disc)
+        innerRingRadius = self.radius * 0.75
+        drawCircle(self.x, self.y, innerRingRadius,
+                   fill=None,
+                   border='white', borderWidth=self.radius * 0.08,
+                   opacity=strikerOpacity)
+
+        # Outer white spikes around the ring
+        spikeCount = 12
+        spikeOuterRadius = self.radius * 0.98
+        spikeInnerRadius = innerRingRadius
+
+        for i in range(spikeCount):
+            # Computing angles for spikes
+            spikeAngle = math.radians(i * 360 / spikeCount)
+            halfSpikeAngle = math.radians(360 / (spikeCount * 2))
+            leftBaseAngle = spikeAngle - halfSpikeAngle
+            rightBaseAngle = spikeAngle + halfSpikeAngle
+
+            # Left base of inner spike
+            leftBaseX = self.x + spikeInnerRadius * math.cos(leftBaseAngle)
+            leftBaseY = self.y + spikeInnerRadius * math.sin(leftBaseAngle)
+
+            # Tip of spike near outer edge of striker
+            tipX = self.x + spikeOuterRadius * math.cos(spikeAngle)
+            tipY = self.y + spikeOuterRadius * math.sin(spikeAngle)
+
+            # Right base of inner spike
+            rightBaseX = self.x + spikeInnerRadius * math.cos(rightBaseAngle)
+            rightBaseY = self.y + spikeInnerRadius * math.sin(rightBaseAngle)
+
+            drawPolygon(leftBaseX, leftBaseY,
+                        tipX, tipY,
+                        rightBaseX, rightBaseY,
+                        fill='white',
+                        border='white',
+                        opacity=strikerOpacity)
+
+        # Drawing inner flower in center
+        petalCount = 6
+        petalOuterRadius = self.radius * 0.45
+        petalInnerRadius = self.radius * 0.20
+        # Drawing petals
+        for i in range(petalCount):
+            # Calculating angles
+            petalAngle = math.radians(i * 360 / petalCount)
+            halfPetalAngle = math.radians(360 / (petalCount * 2))
+            leftPetalAngle = petalAngle - halfPetalAngle
+            rightPetalAngle = petalAngle + halfPetalAngle
+
+            # Left base of petal
+            leftPetalBaseX = self.x + petalInnerRadius * math.cos(leftPetalAngle)
+            leftPetalBaseY = self.y + petalInnerRadius * math.sin(leftPetalAngle)
+
+            # Petal tip
+            petalTipX = self.x + petalOuterRadius * math.cos(petalAngle)
+            petalTipY = self.y + petalOuterRadius * math.sin(petalAngle)
+
+            # Right base of petal
+            rightPetalBaseX = self.x + petalInnerRadius * math.cos(rightPetalAngle)
+            rightPetalBaseY = self.y + petalInnerRadius * math.sin(rightPetalAngle)
+
+            drawPolygon(leftPetalBaseX, leftPetalBaseY,
+                        petalTipX, petalTipY,
+                        rightPetalBaseX, rightPetalBaseY,
+                        fill='white',
+                        border='white',
+                        opacity=strikerOpacity)
