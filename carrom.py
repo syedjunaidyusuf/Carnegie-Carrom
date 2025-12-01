@@ -39,7 +39,8 @@ class Carrom:
         # Setting Striker at its starting position (Player 1 at bottom)
         strikerX = self.board.center[0]
         strikerY = self.board.playableY + (4 / 5 * self.board.playableSize)
-        self.striker = Striker(strikerX, strikerY, self.board.size/30, 'blue', strikerMass)
+        self.striker = Striker(strikerX, strikerY, self.board.size/30,
+                               'blue', strikerMass)
         self.draggingAim = False
 
         # Considering the Carrom's discs to be the coins plus the striker
@@ -83,7 +84,7 @@ class Carrom:
 
         if self.currentPlayer == 0:
             # Player 1 - Bottom
-            self.striker.baseY = (self.board.playableY + self.board.playableSize
+            self.striker.baseY =(self.board.playableY + self.board.playableSize
                                   - baseInset)
             self.striker.y = self.striker.baseY
             self.striker.x = self.board.center[0]
@@ -102,7 +103,7 @@ class Carrom:
 
         else:
             # Player 4 - Right
-            self.striker.baseX = (self.board.playableX + self.board.playableSize
+            self.striker.baseX = (self.board.playableX +self.board.playableSize
                                   - baseInset)
             self.striker.x = self.striker.baseX
             self.striker.y = self.board.center[1]
@@ -375,8 +376,8 @@ class Carrom:
             # Defining striker's top and bottom bounds
             strikerTopBound = (self.board.playableY + self.striker.radius
                                + self.board.size / 5.2)
-            strikerBottomBound = (self.board.playableY + self.board.playableSize -
-                                  self.striker.radius - self.board.size / 5.2)
+            strikerBottomBound =(self.board.playableY + self.board.playableSize
+                                  - self.striker.radius - self.board.size / 5.2)
 
             # Moving striker to only the bound if cursor has crossed it
             if cursorY < strikerTopBound:
@@ -408,8 +409,8 @@ class Carrom:
         # allowing user to drag striker aim
         if self.turnComplete() and self.striker.legalPosition:
             # Checking distance of cursor click to striker center
-            cursorToStrikerCenter = (math.sqrt((cursorX - self.striker.x) ** 2 +
-                                               (cursorY - self.striker.y) ** 2))
+            cursorToStrikerCenter = (math.sqrt((cursorX - self.striker.x) ** 2
+                                    + (cursorY - self.striker.y) ** 2))
             # Ensuring the cursor clicked within the striker
             if cursorToStrikerCenter <= self.striker.radius:
                 self.draggingAim = True  # aimer is being dragged
@@ -462,7 +463,7 @@ class Carrom:
             if not coin.pocketed:
 
                 # Defining tipping factor for realistic pocketing
-                tippingFactor = 0.4  # portion of coin's radius needed to tip in
+                tippingFactor = 0.4  #portion of coin's radius needed to tip in
 
                 for (pocketX, pocketY, pocketRadius) in self.board.pockets:
                     # Calculating distance of coin's center to pocket center
