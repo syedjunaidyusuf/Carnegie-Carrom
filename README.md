@@ -201,7 +201,8 @@ Ensure to download the PNG image:
 -Press 'r' to return to the main menu
 -Press the right arrow to fast-forward turns
 
-### TP3 Update
+### TP3 Design Update
+Including but not limited to:
 -Two game modes added (4-player and single-player training)
 -In 4-player, there is scoring and a winner in the end
 -Main Menu for both game modes
@@ -212,3 +213,6 @@ Ensure to download the PNG image:
 -Aesthetics improved
 -Main menu introduced
 -Controls in main menu for striker mass and powder level
+
+### Final Demo Video YouTube Link
+
