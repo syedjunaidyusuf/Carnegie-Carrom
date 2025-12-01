@@ -10,7 +10,7 @@ class Board:
         self.size = size
 
         # Board's dimensions
-        frameWidth = size / 15
+        frameWidth = size / 12
         self.playableX = x + frameWidth
         self.playableY = y + frameWidth
         self.playableSize = size - (frameWidth * 2)
@@ -86,8 +86,8 @@ class Board:
 
         # Right Striker Base line coordinates
         rightX  = self.playableX + self.playableSize - baseInset
-        rightY1 = leftY1
-        rightY2 = leftY2
+        rightY1 = self.playableY + baseInset
+        rightY2 = self.playableY + self.playableSize - baseInset
 
         # Offset for base circles at end of base lines
         circleOffset = baseCircleRadius * 1.8
@@ -190,4 +190,3 @@ class Board:
                         rightBaseX, rightBaseY,
                         fill=fillColor,
                         border='sienna', borderWidth=2)
-
