@@ -11,8 +11,11 @@ class Carrom:
 
         # Initialising board object according to app size
         minimumDimension = min(app.width, app.height)
-        self.board = Board(minimumDimension / 20, minimumDimension / 20,
-                           minimumDimension * (9 / 10))
+        boardLength = minimumDimension * 0.8
+        boardX = (app.width - boardLength) / 2
+        boardY = (app.height - boardLength) / 2
+        self.board = Board(boardX, boardY, boardLength)
+
 
         # Initialising coins and arranging as circle in starting positions
         self.coins = []
@@ -76,6 +79,9 @@ class Carrom:
         if self.draggingAim:
             self.drawStrikerAimer()
 
+
+
+
     def drawStrikerAimer(self):
         # Determining aimer arrow line
         startX, startY = self.dragAimStartPosition
@@ -136,15 +142,18 @@ class Carrom:
 
     def moveStriker(self, cursorX):
     # Moves the striker with user's mouse within its bounded base
+        # Not allowing the user to move until previous turn is over
+        if self.turnInProgress:
+            return
+
+        # Keeping striker locked to its base line when user moves it
+        self.striker.y = self.striker.baseY
+
         # Defining striker's left and right bounds
         strikerLeftBound = (self.board.playableX + self.striker.radius
                             + self.board.size / 5)
         strikerRightBound = (self.board.playableX + self.board.playableSize -
                              self.striker.radius - self.board.size / 5)
-
-        # Not allowing the user to move until previous turn is over
-        if self.turnInProgress or self.striker.y != self.striker.baseY:
-            return
 
         # Moving striker to only the bound if cursor has crossed it
         if cursorX < strikerLeftBound:
@@ -154,6 +163,10 @@ class Carrom:
         # Moving striker to the cursor's X position otherwise
         else:
             self.striker.x = cursorX
+
+        # Checking position on base is legal for striker as user moves
+        self.striker.legalPosition = self.checkStrikerPositionLegal()
+
 
 
     def turnComplete(self):
@@ -168,8 +181,9 @@ class Carrom:
 
     def strikerAimDragStart(self, cursorX, cursorY):
     # Allows user to begin dragging aimer from pressing on striker
-        # If previous turn completed, allowing user to drag striker aim
-        if self.turnComplete():
+        # If previous turn completed and striker in legal position,
+        # allowing user to drag striker aim
+        if self.turnComplete() and self.striker.legalPosition:
             # Checking distance of cursor click to striker center
             cursorToStrikerCenter = (math.sqrt((cursorX - self.striker.x) ** 2 +
                                                (cursorY - self.striker.y) ** 2))
@@ -248,7 +262,31 @@ class Carrom:
         self.striker.xVelocity = 0
         self.striker.yVelocity = 0
 
-    # Physics functions (still in progress)
+        # Checking legality in case reset position illegal
+        self.striker.legalPosition = self.checkStrikerPositionLegal()
+
+    def checkStrikerPositionLegal(self):
+    # Checks if striker is on its base and not overlapping any coin
+        # Striker should sit on its base line
+        if abs(self.striker.y - self.striker.baseY) > 1e-3:
+            return False
+
+        # Striker cannot overlap with any (unpocketed) coin
+        for coin in self.coins:
+            if not coin.pocketed:
+                # Calculating distannce between striker and coin
+                dx = coin.x - self.striker.x
+                dy = coin.y - self.striker.y
+                distance = math.sqrt(dx**2 + dy**2)
+
+                # Illegal if distance within radius to radius (overlapping)
+                if distance < coin.radius + self.striker.radius:
+                    return False
+
+        # Striker position legal if not overlapping any coin
+        return True
+
+    # Physics Functions
     def wallCollision(self, disc):
     # Verifies and computes collisions of discs with the wall
         # Left wall
@@ -329,6 +367,33 @@ class Carrom:
         disc2.xVelocity += xImpulse / disc2.mass
         disc2.yVelocity += yImpulse / disc2.mass
 
+    def discFallingAnimation(self, disc):
+        # Moving the coin towards its target pocket center
+        pocketX, pocketY = disc.targetPocket
+        dx = pocketX - disc.x
+        dy = pocketY - disc.y
+        distance = math.sqrt(dx ** 2 + dy ** 2)
+
+        # Moving fraction of remaining distance per frame
+        if distance > 0:
+            fallSpeed = 0.25
+            disc.x += dx * fallSpeed
+            disc.y += dy * fallSpeed
+
+        # Shrinking radius for falling effect
+        disc.radius -= disc.shrinkRate
+        if disc.radius < 0:
+            disc.radius = 0
+
+        # Fading out coin opacity
+        disc.opacity -= disc.fadeRate
+        if disc.opacity < 0:
+            disc.opacity = 0
+
+        # Once fully shrunk and faded, stopping fall animation
+        if disc.radius == 0 and disc.opacity == 0:
+            disc.falling = False
+
 
     # Called by OnStep:
     def updateGame(self):
@@ -339,33 +404,9 @@ class Carrom:
 
             # If disc is a coin falling into a pocket, display fall animation
             if isinstance(disc, Coin) and disc.pocketed and disc.falling:
-                # Moving the coin towards its target pocket center
-                pocketX, pocketY = disc.targetPocket
-                dx = pocketX - disc.x
-                dy = pocketY - disc.y
-                distance = math.sqrt(dx**2 + dy**2)
-
-                # Moving fraction of remaining distance per frame
-                if distance > 0:
-                    fallSpeed = 0.25
-                    disc.x += dx * fallSpeed
-                    disc.y += dy * fallSpeed
-
-                # Shrinking radius for falling effect
-                disc.radius -= disc.shrinkRate
-                if disc.radius < 0:
-                    disc.radius = 0
-
-                # Fading out coin opacity
-                disc.opacity -= disc.fadeRate
-                if disc.opacity < 0:
-                    disc.opacity = 0
-
-                # Once fully shrunk and faded, stopping fall animation
-                if disc.radius == 0 and disc.opacity == 0:
-                    disc.falling = False
-                # Falling coins do not collide with walls or experience friction
-                continue # exits loop for falling coins
+                self.discFallingAnimation(disc)
+                # Since falling coins do not collide or experience friction
+                continue  # exit loop for falling coins
 
             # moving the discs if necessary
             disc.move()
@@ -373,6 +414,10 @@ class Carrom:
             self.wallCollision(disc)
             # Ensuring friction applies for deceleration
             disc.frictionResistance(self.friction, self.stoppingVelocity)
+
+        # Striker should not push coins away when placed in illegal position
+        strikerIllegal = ((not self.turnInProgress) and
+                          (not self.striker.legalPosition))
 
         # Computing collisions if necessary for all possible pairs
         for i in range(len(self.discs)):
@@ -385,6 +430,11 @@ class Carrom:
                     continue
                 if isinstance(disc2, Coin) and (disc2.pocketed or disc2.falling):
                     continue
+
+                # Skipping collisions involving striker if illegally placed
+                if strikerIllegal and (disc1 is self.striker or disc2 is self.striker):
+                    continue
+
                 # Otherwise carrying out
                 self.collide(disc1, disc2)
 
@@ -403,4 +453,5 @@ class Carrom:
         if self.turnInProgress and self.turnComplete():
             self.turnInProgress = False
             self.resetStriker()
+
 
