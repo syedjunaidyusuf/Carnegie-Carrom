@@ -2,13 +2,15 @@
 # Term Project: Carrom Board
 ## Author: jyusuf
 
+Most recent outline has been made in TP3 section. Please refer.
+
 ## TP1 Project Proposal
 
 The proposal should include the following components:
 ### Project Description
 _The name of the term project and a short description of what it will be_
 
-Name: Carrom Board
+Name: Carnegie Carrom
 The project will be an interactive game made for the popular board game Carrom, which is widely played mostly across Asia physically over a board. The game involves a striker and a number of coins worth a different amount of points - the player flicks the striker disc in order to attempt to collide with a coin and make the coin go into one of the 4 corner pockets.
 Within my project, I will provide a digital interface to play this game digitally. To simulate flicking a disc with a certain power, the user will drag an arrow from a striker and choose the power of their shot before releasing. I will implement the same rules as the physical game, ensuring the necessary features such as live scoring are implemented. One of the core and unique parts of the project will be the physics simulation, which will be implemented using realistic physics models to handle collisions, elasticity, momentum and the like in order to create a very realistic user experience comparable to the physical game. Where possible, I hope to include additional functionality to allow different forms of games and potentially other user-defined features that may affect the physics parameters and make the game even more realistic. The game will provide multiplayer to allow for 2-4 players to play locally through the program.
 
@@ -19,7 +21,7 @@ _A 1-2 paragraph analysis of similar projects you’ve seen online, and how your
 
 Compared to other board games, the number of carrom games available are relatively limited, although still multiple. However, the games have been mostly made to be played on mobile phones in a portrait screen, and have not been tailored for wide-screen laptop play. The most famous of these mobile games is Carrom Pool, which allows users to play multiplayer carrom games digitally.
 
-Compared to Carrom Pool, my project will be similar by implementing realistic physics, rules and the general interface for playing the game in terms of dragging the striker etc. will be similar. However, there are some features I hope to add which are not present in Carrom Pool. For one, I will offer an experience tailored for wide-screen users on laptops and computers, which is especially applicable since the real game is played on a relatively large board. Besides this, I will add certain features which are not available in these online games and apps. For example, I will allow the user to customize the way the board is set up with different formation variations, just as is present in the real physical game. Secondly, one of the most important features I see missing in the games available is the option to play up to 4 players, not just 2. Since traditionally the game has always been played with 4 players, I will ensure to allow this feature with local multiplayer (using board rotations for smooth user experience).  Thirdly, I hope to allow the user to choose between features such as the type of striker and powder on the board which will affect physics parameters like friction and momentum. Finally, I will provide the user with different game modes which will affect the rules of the game - since many versions of the game are played in the physical form. All of this is aimed to provide a more realistic experience that offers a user-defined home-rules experience beyond just the default official game.
+Compared to Carrom Pool, my project will be similar by implementing realistic physics, rules and the general interface for playing the game in terms of dragging the striker etc. will be similar. However, there are some features I hope to add which are not present in Carrom Pool. For one, I will offer an experience tailored for wide-screen users on laptops and computers, which is especially applicable since the real game is played on a relatively large board. Besides this, I will add certain features which are not available in these online games and apps. For example, I will allow the user to customize the way the board is set up with different formation variations, just as is present in the real physical game. Secondly, one of the most important features I see missing in the games available is the option to play up to 4 players, not just 2. Since traditionally the game has always been played with 4 players, I will ensure to allow this feature with local multiplayer.  Thirdly, I hope to allow the user to choose between features such as the type of striker and powder on the board which will affect physics parameters like friction and momentum. Finally, I will provide the user with different game modes which will affect the rules of the game - since many versions of the game are played in the physical form. All of this is aimed to provide a more realistic experience that offers a user-defined home-rules experience beyond just the default official game.
 
 
 ### Structural Plan
@@ -167,3 +169,46 @@ Below is my updated timeline as per the change:
 ### How to Run
 Instructions:
 Just run the file in a Python interpreter with CMU graphics downloaded. Currently, the code is in the same file (will divide this into multiple later on).
+
+
+## TP3 Project Final
+
+### Project Description
+Project Name: Carnegie Carrom
+Project Description:
+The project will be an interactive game made for the popular board game Carrom, which is widely played mostly across Asia physically over a board. The game involves a striker and a number of coins worth a different amount of points - the player shoots the striker disc from the striker base on their side of the board in order to attempt to collide with a coin and make the coin go into one of the 4 corner pockets.
+The black coins are worth 10 points, white for 20, and red (queen) coin worth 50.
+To simulate flicking a disc with a certain power, the user can drag an arrow from a striker and choose the power of their shot before releasing. I have provided modes for both 4-player and 1-player training , ensuring the necessary features such as live scoring are implemented.
+One of the core and unique parts of the project will be the physics simulation, which will be implemented using realistic physics models to handle collisions, elasticity, momentum and the like in order to create a very realistic user experience comparable to the physical game.
+I have implemented aesthetic designs and animations (for example of the coins being pocketed) for the best user-interactive experience.
+I have allowed through the main menu user-defined features that affect the physics parameters and make the game even more realistic (namely striker's mass and powder level). Features like these make the game much more relatable for passionate players. 
+As mentioned, the game provides local multiplayer to allow for 4 players to play locally through the program, but also offers a 1-player training option. The 4-player option is unique since is the most widely played and yet is not typically available in most existing games.
+
+### How to Run
+Instructions:
+Run the 'main' file in a Python interpreter with CMU graphics downloaded. It should display a Main Menu.
+
+Ensure to Download the other Python files:
+-main
+-carrom
+-pieces
+-board
+
+Ensure to download the PNG image:
+'CarnegieCarromLogo.png'
+
+### ShortCut Commands
+-Press 'r' to return to the main menu
+-Press the right arrow to fast-forward turns
+
+### TP3 Update
+-Two game modes added (4-player and single-player training)
+-In 4-player, there is scoring and a winner in the end
+-Main Menu for both game modes
+-Strikers can only shoot from within their legal base
+-Striker cannot shoot from illegal position if overlapping with coin (appears in 'ghostlike' manner)
+-There is an arrow for the Striker aimer to choose direction and power you want to shoot
+-Physics model improved
+-Aesthetics improved
+-Main menu introduced
+-Controls in main menu for striker mass and powder level
