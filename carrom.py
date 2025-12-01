@@ -62,6 +62,12 @@ class Carrom:
         # Rotation angle of board in order to rotate from player to player
         self.rotationAngle = 0
 
+        # Player's score
+        self.score = 0
+
+        # Storing colors of pocketed coins to draw on the bottom board frame
+        self.pocketedCoins = []
+
     def draw(self):
     # Draws required components for the Carrom game (discs, board etc)
         # Drawing the Board
@@ -75,12 +81,55 @@ class Carrom:
         # Drawing striker
         self.striker.draw()
 
-        # Drawing striker's aimer as an arrow
+        # Drawing striker's aimer's arrow
         if self.draggingAim:
             self.drawStrikerAimer()
 
+        # Drawing pocketed coins along the bottom board frame
+        self.drawPocketedCoins()
 
+        # Drawing player's score in lower gap between board and canvas frame
+        scoreX = self.board.center[0]
+        scoreY = (self.board.y + self.board.size
+                  + self.board.y / 2)
+        drawLabel(f'Score: {self.score}', scoreX, scoreY,
+                  size=self.board.size / 25, bold=True,
+                  fill='white', font='verdana')
 
+    def drawPocketedCoins(self):
+    # Draws pocketed coins of a player onto their side of board frame
+        # Computing frame thickness
+        frameThickness = self.board.playableY - self.board.y
+
+        # Pocketed coins drawn as one third of frame thickness
+        pocketedCoinRadius = frameThickness * 1/3
+
+        # Vertically centered in bottom frame
+        pocketedCoinCenterY = (self.board.playableY + self.board.playableSize
+                               + frameThickness / 2)
+        # Beginning x coordinate where pocketed line starts
+        startX = self.board.x + frameThickness + pocketedCoinRadius
+        # Horizontal spacing between pocketed coins
+        coinSpacing = pocketedCoinRadius * 2.5
+
+        coinCenterX = startX
+
+        for coinColor in self.pocketedCoins:
+            # Drawing the coin onto the board frame according in its color
+            if coinColor == 'white':
+                pocketedCoin = WhiteCoin(coinCenterX, pocketedCoinCenterY,
+                                         pocketedCoinRadius)
+            elif coinColor == 'black':
+                pocketedCoin = BlackCoin(coinCenterX, pocketedCoinCenterY,
+                                         pocketedCoinRadius)
+            else:
+                # Queen coin (red)
+                pocketedCoin = QueenCoin(coinCenterX, pocketedCoinCenterY,
+                                         pocketedCoinRadius)
+            pocketedCoin.draw()
+
+            # New x-coordinate for the next coin to be pocketed
+            coinCenterX += coinSpacing
 
     def drawStrikerAimer(self):
         # Determining aimer arrow line
@@ -116,11 +165,11 @@ class Carrom:
             arrowHeadAngle = math.radians(25)
             arrowHeadLength = arrowLength * 0.25
 
-            # Base of the arrow head (shaft stops here)
+            # Base of the arrow head
             arrowHeadBaseX = arrowTipX - unitX * arrowHeadLength * 0.6
             arrowHeadBaseY = arrowTipY - unitY * arrowHeadLength * 0.6
 
-            # Shaft of the arrow (thicker, no extra spike at the tip)
+            # Arrow's shaft
             drawLine(self.striker.x, self.striker.y,
                      arrowHeadBaseX, arrowHeadBaseY,
                      fill='red', lineWidth=5)
@@ -151,9 +200,9 @@ class Carrom:
 
         # Defining striker's left and right bounds
         strikerLeftBound = (self.board.playableX + self.striker.radius
-                            + self.board.size / 5)
+                            + self.board.size / 5.2)
         strikerRightBound = (self.board.playableX + self.board.playableSize -
-                             self.striker.radius - self.board.size / 5)
+                             self.striker.radius - self.board.size / 5.2)
 
         # Moving striker to only the bound if cursor has crossed it
         if cursorX < strikerLeftBound:
@@ -268,7 +317,7 @@ class Carrom:
     def checkStrikerPositionLegal(self):
     # Checks if striker is on its base and not overlapping any coin
         # Striker should sit on its base line
-        if abs(self.striker.y - self.striker.baseY) > 1e-3:
+        if not math.isclose(self.striker.y, self.striker.baseY, abs_tol=0.001):
             return False
 
         # Striker cannot overlap with any (unpocketed) coin
@@ -444,6 +493,10 @@ class Carrom:
         # Removing coins that have finished falling and fading out
         for coin in list(self.coins):
             if coin.pocketed and not coin.falling and coin.opacity == 0:
+                # Adding coin's value to score when fully pocketed and removed
+                self.score += coin.value
+                # Storing coin color for drawing on the bottom board frame
+                self.pocketedCoins.append(coin.color)
                 self.coins.remove(coin)
 
         # Updating discs list after removing any pocketed coins
@@ -453,5 +506,3 @@ class Carrom:
         if self.turnInProgress and self.turnComplete():
             self.turnInProgress = False
             self.resetStriker()
-
-
