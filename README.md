@@ -190,8 +190,11 @@ Run the 'main' file in a Python interpreter with CMU graphics downloaded. It sho
 
 Ensure to Download the other Python files:
 -main
+
 -carrom
+
 -pieces
+
 -board
 
 Ensure to download the PNG image:
@@ -204,14 +207,23 @@ Ensure to download the PNG image:
 ### TP3 Design Update
 Including but not limited to:
 -Two game modes added (4-player and single-player training)
+
 -In 4-player, there is scoring and a winner in the end
+
 -Main Menu for both game modes
+
 -Strikers can only shoot from within their legal base
+
 -Striker cannot shoot from illegal position if overlapping with coin (appears in 'ghostlike' manner)
+
 -There is an arrow for the Striker aimer to choose direction and power you want to shoot
+
 -Physics model improved
+
 -Aesthetics improved
+
 -Main menu introduced
+
 -Controls in main menu for striker mass and powder level
 
 ### Final Demo Video YouTube Link
