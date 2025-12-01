@@ -141,7 +141,7 @@ class Striker(Disc):
         # Striker is less opaque if in illegal position
         strikerOpacity = 100 if self.legalPosition else 40
 
-        # Center and radius for cleaner variable names
+        # Source for below design is cited in citations.txt
         # Base Green disc
         drawCircle(self.x, self.y, self.radius,
                    fill='darkGreen',
