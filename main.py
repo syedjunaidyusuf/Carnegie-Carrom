@@ -183,7 +183,8 @@ def drawMenu(app):
     logoCenterY = app.height * 0.25
     logoWidth = app.width
     logoHeight = app.height * 0.65
-
+    
+    # Source for below image are cited in citations.txt
     drawImage('CarnegieCarromLogo.png',
               logoCenterX, logoCenterY,
               width=logoWidth, height=logoHeight,
