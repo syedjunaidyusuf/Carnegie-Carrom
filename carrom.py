@@ -6,16 +6,15 @@ from board import Board
 class Carrom:
 # Class to control a game of Carrom. Contains and controls the board & discs
 
-    def __init__(self, app):
+    def __init__(self, app, frictionLevel, strikerMass):
     # Initialises Carrom class
 
         # Initialising board object according to app size
         minimumDimension = min(app.width, app.height)
-        boardLength = minimumDimension * 0.8
+        boardLength = minimumDimension * 0.75
         boardX = (app.width - boardLength) / 2
         boardY = (app.height - boardLength) / 2
         self.board = Board(boardX, boardY, boardLength)
-
 
         # Initialising coins and arranging as circle in starting positions
         self.coins = []
@@ -37,17 +36,17 @@ class Carrom:
                                coinRadius)
         self.coins.append(self.queen)
 
-        # Setting Striker at its starting position
+        # Setting Striker at its starting position (Player 1 at bottom)
         strikerX = self.board.center[0]
         strikerY = self.board.playableY + (4 / 5 * self.board.playableSize)
-        self.striker = Striker(strikerX, strikerY, self.board.size/30, 'blue')
+        self.striker = Striker(strikerX, strikerY, self.board.size/30, 'blue', strikerMass)
         self.draggingAim = False
 
         # Considering the Carrom's discs to be the coins plus the striker
         self.discs = self.coins + [self.striker]
 
         # Physics parameters
-        self.friction = 0.99  # friction coefficient discs experience per second
+        self.friction = frictionLevel  # friction coefficient per sec for discs
         self.restitutionCoefficient = 0.9  # restitution (elastic collisions)
         self.stoppingVelocity = 0.1  # velocity at which disc made stopped
 
@@ -59,14 +58,57 @@ class Carrom:
         # Boolean to track turn in-progress for new turn striker reset
         self.turnInProgress = False
 
-        # Rotation angle of board in order to rotate from player to player
+        # Rotation angle placeholder (conceptual – turns rotate clockwise)
         self.rotationAngle = 0
 
-        # Player's score
-        self.score = 0
+        # Multiplayer parameters
+        # Number of players and tracking their scores
+        self.playerCount = 4
+        self.currentPlayer = 0
+        self.playerScores = [0] * self.playerCount
 
-        # Storing colors of pocketed coins to draw on the bottom board frame
-        self.pocketedCoins = []
+        # Storing pocketed coins for all players as 2D list
+        self.playersPocketedCoins = [[] for player in range(self.playerCount)]
+
+        # Game over tracking
+        self.gameOver = False
+        self.winnerPlayers = []
+
+        # Initialising striker base line for current player (Player 1 at bottom)
+        self.setStrikerBaseLine()
+
+    def setStrikerBaseLine(self):
+    # Sets striker's base line and position according to current player number
+        baseInset = self.board.playableSize / 5
+
+        if self.currentPlayer == 0:
+            # Player 1 - Bottom
+            self.striker.baseY = (self.board.playableY + self.board.playableSize
+                                  - baseInset)
+            self.striker.y = self.striker.baseY
+            self.striker.x = self.board.center[0]
+
+        elif self.currentPlayer == 2:
+            # Player 3 - Top
+            self.striker.baseY = self.board.playableY + baseInset
+            self.striker.y = self.striker.baseY
+            self.striker.x = self.board.center[0]
+
+        elif self.currentPlayer == 1:
+            # Player 2 - Left
+            self.striker.baseX = self.board.playableX + baseInset
+            self.striker.x = self.striker.baseX
+            self.striker.y = self.board.center[1]
+
+        else:
+            # Player 4 - Right
+            self.striker.baseX = (self.board.playableX + self.board.playableSize
+                                  - baseInset)
+            self.striker.x = self.striker.baseX
+            self.striker.y = self.board.center[1]
+
+        # Ensuring striker starts in legal position
+        self.striker.legalPosition = self.checkStrikerPositionLegal()
 
     def draw(self):
     # Draws required components for the Carrom game (discs, board etc)
@@ -81,57 +123,163 @@ class Carrom:
         # Drawing striker
         self.striker.draw()
 
-        # Drawing striker's aimer's arrow
+        # Drawing striker's aimer as an arrow
         if self.draggingAim:
             self.drawStrikerAimer()
 
-        # Drawing pocketed coins along the bottom board frame
+        # Drawing pocketed coins along each player's side of the board frame
         self.drawPocketedCoins()
 
-        # Drawing player's score in lower gap between board and canvas frame
-        scoreX = self.board.center[0]
-        scoreY = (self.board.y + self.board.size
-                  + self.board.y / 2)
-        drawLabel(f'Score: {self.score}', scoreX, scoreY,
-                  size=self.board.size / 25, bold=True,
+        # Drawing each player's score on their side of the board
+        self.drawPlayerScores()
+
+    def drawPlayerScores(self):
+    # Draws each player's score on their side of the board
+        scoreSize = self.board.size / 25
+
+        # Bottom (Player 1)
+        bottomScoreX = self.board.center[0]
+        bottomScoreY = (self.board.y + self.board.size
+                        + self.board.y / 2)
+        drawLabel(f'Player 1 Score: {self.playerScores[0]}',
+                  bottomScoreX, bottomScoreY,
+                  size=scoreSize, bold=True,
                   fill='white', font='verdana')
 
+        # Top (Player 3)
+        topScoreX = self.board.center[0]
+        topScoreY = self.board.y / 2
+        drawLabel(f'Player 3 Score: {self.playerScores[2]}',
+                  topScoreX, topScoreY,
+                  size=scoreSize, bold=True,
+                  fill='white', font='verdana')
+
+        # Left (Player 2)
+        leftScoreX = self.board.x / 2
+        leftScoreY = self.board.center[1]
+        drawLabel(f'Player 2 Score: {self.playerScores[1]}',
+                  leftScoreX, leftScoreY,
+                  size=scoreSize, bold=True,
+                  fill='white', font='verdana',
+                  rotateAngle=90)
+
+        # Right (Player 4)
+        rightScoreX = self.board.x + self.board.size + self.board.x / 2
+        rightScoreY = self.board.center[1]
+        drawLabel(f'Player 4 Score: {self.playerScores[3]}',
+                  rightScoreX, rightScoreY,
+                  size=scoreSize, bold=True,
+                  fill='white', font='verdana',
+                  rotateAngle=-90)
+
+        # Writing current player's turn or game over message
+        turnLabelY = bottomScoreY + self.board.size / 20
+
+        if self.gameOver:
+            # Computing game over text
+            if len(self.winnerPlayers) == 1:
+                winnerNumber = self.winnerPlayers[0] + 1
+                turnText = f'Game Over - Player {winnerNumber} wins.'
+            else:
+                # Tie between multiple players (up to 4)
+                playerNumbers = [f'Player {i+1}' for i in self.winnerPlayers]
+                winnersText = ', '.join(playerNumbers)
+                turnText = f'Game Over - Tie Between {winnersText}.'
+            turnColor = 'limeGreen'
+        else:
+            currentPlayerNumber = self.currentPlayer + 1
+            turnText = f'Player {currentPlayerNumber}' + "'s Turn"
+            turnColor = 'gold'
+
+        drawLabel(turnText,
+                  bottomScoreX, turnLabelY,
+                  size=self.board.size / 35, bold=True,
+                  fill=turnColor, font='verdana')
+
     def drawPocketedCoins(self):
-    # Draws pocketed coins of a player onto their side of board frame
+    # Draws pocketed coins of each player onto their side of board frame
         # Computing frame thickness
         frameThickness = self.board.playableY - self.board.y
 
         # Pocketed coins drawn as one third of frame thickness
         pocketedCoinRadius = frameThickness * 1/3
 
-        # Vertically centered in bottom frame
-        pocketedCoinCenterY = (self.board.playableY + self.board.playableSize
-                               + frameThickness / 2)
-        # Beginning x coordinate where pocketed line starts
-        startX = self.board.x + frameThickness + pocketedCoinRadius
-        # Horizontal spacing between pocketed coins
+        # Spacing between pocketed coins
         coinSpacing = pocketedCoinRadius * 2.5
 
-        coinCenterX = startX
-
-        for coinColor in self.pocketedCoins:
-            # Drawing the coin onto the board frame according in its color
+        # Bottom side (Player 1)
+        bottomCenterY = (self.board.playableY + self.board.playableSize
+                         + frameThickness / 2)
+        bottomStartX = self.board.x + frameThickness + pocketedCoinRadius
+        coinCenterX = bottomStartX
+        for coinColor in self.playersPocketedCoins[0]:
             if coinColor == 'white':
-                pocketedCoin = WhiteCoin(coinCenterX, pocketedCoinCenterY,
+                pocketedCoin = WhiteCoin(coinCenterX, bottomCenterY,
                                          pocketedCoinRadius)
             elif coinColor == 'black':
-                pocketedCoin = BlackCoin(coinCenterX, pocketedCoinCenterY,
+                pocketedCoin = BlackCoin(coinCenterX, bottomCenterY,
                                          pocketedCoinRadius)
             else:
-                # Queen coin (red)
-                pocketedCoin = QueenCoin(coinCenterX, pocketedCoinCenterY,
+                pocketedCoin = QueenCoin(coinCenterX, bottomCenterY,
                                          pocketedCoinRadius)
             pocketedCoin.draw()
-
-            # New x-coordinate for the next coin to be pocketed
             coinCenterX += coinSpacing
 
+        # Top side (Player 3)
+        topCenterY = self.board.y + frameThickness / 2
+        topStartX = (self.board.x + frameThickness +
+                     self.board.playableSize - pocketedCoinRadius)
+        coinCenterX = topStartX
+        for coinColor in self.playersPocketedCoins[2]:
+            if coinColor == 'white':
+                pocketedCoin = WhiteCoin(coinCenterX, topCenterY,
+                                         pocketedCoinRadius)
+            elif coinColor == 'black':
+                pocketedCoin = BlackCoin(coinCenterX, topCenterY,
+                                         pocketedCoinRadius)
+            else:
+                pocketedCoin = QueenCoin(coinCenterX, topCenterY,
+                                         pocketedCoinRadius)
+            pocketedCoin.draw()
+            coinCenterX -= coinSpacing
+
+        # Left side (Player 2)
+        leftCenterX = self.board.x + frameThickness / 2
+        leftStartY = self.board.playableY + pocketedCoinRadius
+        coinCenterY = leftStartY
+        for coinColor in self.playersPocketedCoins[1]:
+            if coinColor == 'white':
+                pocketedCoin = WhiteCoin(leftCenterX, coinCenterY,
+                                         pocketedCoinRadius)
+            elif coinColor == 'black':
+                pocketedCoin = BlackCoin(leftCenterX, coinCenterY,
+                                         pocketedCoinRadius)
+            else:
+                pocketedCoin = QueenCoin(leftCenterX, coinCenterY,
+                                         pocketedCoinRadius)
+            pocketedCoin.draw()
+            coinCenterY += coinSpacing
+
+        # Right side (Player 4)
+        rightCenterX = self.board.x + self.board.size - frameThickness / 2
+        rightStartY = (self.board.playableY + self.board.playableSize
+                       - pocketedCoinRadius)
+        coinCenterY = rightStartY
+        for coinColor in self.playersPocketedCoins[3]:
+            if coinColor == 'white':
+                pocketedCoin = WhiteCoin(rightCenterX, coinCenterY,
+                                         pocketedCoinRadius)
+            elif coinColor == 'black':
+                pocketedCoin = BlackCoin(rightCenterX, coinCenterY,
+                                         pocketedCoinRadius)
+            else:
+                pocketedCoin = QueenCoin(rightCenterX, coinCenterY,
+                                         pocketedCoinRadius)
+            pocketedCoin.draw()
+            coinCenterY -= coinSpacing
+
     def drawStrikerAimer(self):
+    # Draws striker aimer as arrow line
         # Determining aimer arrow line
         startX, startY = self.dragAimStartPosition
         cursorX, cursorY = self.strikerAimDraggedPosition
@@ -175,10 +323,14 @@ class Carrom:
                      fill='red', lineWidth=5)
 
             # Drawing Arrow Head's unit vectors
-            leftUnitX = unitX * math.cos(arrowHeadAngle) - unitY * math.sin(arrowHeadAngle)
-            leftUnitY = unitX * math.sin(arrowHeadAngle) + unitY * math.cos(arrowHeadAngle)
-            rightUnitX = unitX * math.cos(-arrowHeadAngle) - unitY * math.sin(-arrowHeadAngle)
-            rightUnitY = unitX * math.sin(-arrowHeadAngle) + unitY * math.cos(-arrowHeadAngle)
+            leftUnitX = (unitX * math.cos(arrowHeadAngle)
+                         - unitY * math.sin(arrowHeadAngle))
+            leftUnitY = (unitX * math.sin(arrowHeadAngle)
+                         + unitY * math.cos(arrowHeadAngle))
+            rightUnitX = (unitX * math.cos(-arrowHeadAngle)
+                          - unitY * math.sin(-arrowHeadAngle))
+            rightUnitY = (unitX * math.sin(-arrowHeadAngle)
+                          + unitY * math.cos(-arrowHeadAngle))
             # Using unit vectors to draw the arrow as a vector
             leftX = arrowTipX - leftUnitX * arrowHeadLength
             leftY = arrowTipY - leftUnitY * arrowHeadLength
@@ -189,34 +341,54 @@ class Carrom:
             drawPolygon(arrowTipX, arrowTipY, leftX, leftY, rightX, rightY,
                         fill='red')
 
-    def moveStriker(self, cursorX):
+    def moveStriker(self, cursorX, cursorY):
     # Moves the striker with user's mouse within its bounded base
         # Not allowing the user to move until previous turn is over
-        if self.turnInProgress:
+        if self.turnInProgress or self.gameOver:
             return
 
-        # Keeping striker locked to its base line when user moves it
-        self.striker.y = self.striker.baseY
+        # For Players 1 and 3 (bottom and top) striker moves horizontally
+        if self.currentPlayer == 0 or self.currentPlayer == 2:
+            # Keeping striker locked to its base line when user moves it
+            self.striker.y = self.striker.baseY
 
-        # Defining striker's left and right bounds
-        strikerLeftBound = (self.board.playableX + self.striker.radius
-                            + self.board.size / 5.2)
-        strikerRightBound = (self.board.playableX + self.board.playableSize -
-                             self.striker.radius - self.board.size / 5.2)
+            # Defining striker's left and right bounds
+            strikerLeftBound = (self.board.playableX + self.striker.radius
+                                + self.board.size / 5.2)
+            strikerRightBound = (self.board.playableX + self.board.playableSize -
+                                 self.striker.radius - self.board.size / 5.2)
 
-        # Moving striker to only the bound if cursor has crossed it
-        if cursorX < strikerLeftBound:
-            self.striker.x = strikerLeftBound
-        elif cursorX > strikerRightBound:
-            self.striker.x = strikerRightBound
-        # Moving striker to the cursor's X position otherwise
+            # Moving striker to only the bound if cursor has crossed it
+            if cursorX < strikerLeftBound:
+                self.striker.x = strikerLeftBound
+            elif cursorX > strikerRightBound:
+                self.striker.x = strikerRightBound
+            # Moving striker to the cursor's X position otherwise
+            else:
+                self.striker.x = cursorX
+
         else:
-            self.striker.x = cursorX
+            # For Players 2 and 4 (vertical movement)
+            # Keeping striker locked to its base line when user moves it
+            self.striker.x = self.striker.baseX
+
+            # Defining striker's top and bottom bounds
+            strikerTopBound = (self.board.playableY + self.striker.radius
+                               + self.board.size / 5.2)
+            strikerBottomBound = (self.board.playableY + self.board.playableSize -
+                                  self.striker.radius - self.board.size / 5.2)
+
+            # Moving striker to only the bound if cursor has crossed it
+            if cursorY < strikerTopBound:
+                self.striker.y = strikerTopBound
+            elif cursorY > strikerBottomBound:
+                self.striker.y = strikerBottomBound
+            # Moving striker to the cursor's Y position otherwise
+            else:
+                self.striker.y = cursorY
 
         # Checking position on base is legal for striker as user moves
         self.striker.legalPosition = self.checkStrikerPositionLegal()
-
-
 
     def turnComplete(self):
     # Verifies turn completion once all discs stopped moving
@@ -230,6 +402,8 @@ class Carrom:
 
     def strikerAimDragStart(self, cursorX, cursorY):
     # Allows user to begin dragging aimer from pressing on striker
+        if self.gameOver:
+            return
         # If previous turn completed and striker in legal position,
         # allowing user to drag striker aim
         if self.turnComplete() and self.striker.legalPosition:
@@ -239,18 +413,22 @@ class Carrom:
             # Ensuring the cursor clicked within the striker
             if cursorToStrikerCenter <= self.striker.radius:
                 self.draggingAim = True  # aimer is being dragged
-                # Setting start position of drag and checking end pos
+                # Setting start position of drag and checking end position
                 self.dragAimStartPosition = (self.striker.x, self.striker.y)
                 self.strikerAimDraggedPosition = (cursorX, cursorY)
 
     def updateStrikerAim(self, cursorX, cursorY):
     # Updates the direction of user's striker aim according to mouse
+        if self.gameOver:
+            return
         # Updating striker aim's dragged position while user drags
         if self.draggingAim:
             self.strikerAimDraggedPosition = (cursorX, cursorY)
 
     def releaseStrikerAimDrag(self, cursorX, cursorY):
     # When aim released, shoots the striker according to user's drag distance
+        if self.gameOver:
+            return
         if self.draggingAim:
             # Setting dragging status to False
             self.draggingAim = False
@@ -292,7 +470,7 @@ class Carrom:
                                          + (coin.y - pocketY)**2)
 
                     # Determining required tipping distance for coin to fall in
-                    tippingDistance = pocketRadius + coin.radius * tippingFactor
+                    tippingDistance = pocketRadius + coin.radius*tippingFactor
 
                     # Checking if distance within realistic pocketing threshold
                     if distance <= tippingDistance:
@@ -302,23 +480,25 @@ class Carrom:
                         coin.targetPocket = (pocketX, pocketY)
 
     def resetStriker(self):
-        # Resets the striker back to its baseline position for new turn
-        # Resetting striker's coordinates
-        self.striker.y = self.striker.baseY
-        self.striker.x = self.board.center[0]
-
+    # Resets the striker back to its baseline position for new turn
         # Making stationary by setting velocity components to zero
         self.striker.xVelocity = 0
         self.striker.yVelocity = 0
 
-        # Checking legality in case reset position illegal
-        self.striker.legalPosition = self.checkStrikerPositionLegal()
+        # Resetting striker's base line and coordinates for new current player
+        self.setStrikerBaseLine()
 
     def checkStrikerPositionLegal(self):
     # Checks if striker is on its base and not overlapping any coin
         # Striker should sit on its base line
-        if not math.isclose(self.striker.y, self.striker.baseY, abs_tol=0.001):
-            return False
+        if self.currentPlayer == 0 or self.currentPlayer == 2:
+            # Horizontal base line
+            if not math.isclose(self.striker.y, self.striker.baseY):
+                return False
+        else:
+            # Vertical base line
+            if not math.isclose(self.striker.x, self.striker.baseX):
+                return False
 
         # Striker cannot overlap with any (unpocketed) coin
         for coin in self.coins:
@@ -354,8 +534,10 @@ class Carrom:
             disc.yVelocity *= -1  # reversing direction
 
         # Bottom wall
-        if disc.y + disc.radius > self.board.playableY + self.board.playableSize:
-            disc.y = self.board.playableY + self.board.playableSize - disc.radius
+        if (disc.y + disc.radius > self.board.playableY
+                + self.board.playableSize):
+            disc.y = (self.board.playableY + self.board.playableSize
+                      - disc.radius)
             disc.yVelocity *= -1  # reversing direction
 
     def collide(self, disc1, disc2):
@@ -443,6 +625,14 @@ class Carrom:
         if disc.radius == 0 and disc.opacity == 0:
             disc.falling = False
 
+    def computeWinners(self):
+    # Computes which players win when game over
+        highestScore = max(self.playerScores)
+        winners = []
+        for i in range(len(self.playerScores)):
+            if self.playerScores[i] == highestScore:
+                winners.append(i)
+        self.winnerPlayers = winners
 
     # Called by OnStep:
     def updateGame(self):
@@ -475,13 +665,16 @@ class Carrom:
                 disc2 = self.discs[j]
 
                 # Skipping collisions for coins that are pocketed or falling
-                if isinstance(disc1, Coin) and (disc1.pocketed or disc1.falling):
+                if (isinstance(disc1, Coin)
+                        and (disc1.pocketed or disc1.falling)):
                     continue
-                if isinstance(disc2, Coin) and (disc2.pocketed or disc2.falling):
+                if (isinstance(disc2, Coin)
+                        and (disc2.pocketed or disc2.falling)):
                     continue
 
-                # Skipping collisions involving striker if illegally placed
-                if strikerIllegal and (disc1 is self.striker or disc2 is self.striker):
+                # Skipping collisions involving striker if illegal position
+                if (strikerIllegal and
+                        (disc1 is self.striker or disc2 is self.striker)):
                     continue
 
                 # Otherwise carrying out
@@ -493,16 +686,27 @@ class Carrom:
         # Removing coins that have finished falling and fading out
         for coin in list(self.coins):
             if coin.pocketed and not coin.falling and coin.opacity == 0:
-                # Adding coin's value to score when fully pocketed and removed
-                self.score += coin.value
-                # Storing coin color for drawing on the bottom board frame
-                self.pocketedCoins.append(coin.color)
+                # Adding coin's value to current player's score
+                self.playerScores[self.currentPlayer] += coin.value
+                # Storing coin color for drawing on player's board frame side
+                playersPocketedCoins = self.playersPocketedCoins
+                playersPocketedCoins[self.currentPlayer].append(coin.color)
                 self.coins.remove(coin)
 
         # Updating discs list after removing any pocketed coins
         self.discs = self.coins + [self.striker]
 
+        # Check if game over (all coins pocketed)
+        if not self.gameOver and len(self.coins) == 0:
+            self.gameOver = True
+            self.computeWinners()
+            # No more turn changes once game is over
+            return
+
         # Updating turnInProgress once turn is complete and resetting striker
         if self.turnInProgress and self.turnComplete():
             self.turnInProgress = False
+            # Moving to next player's turn (clockwise around board)
+            self.currentPlayer = (self.currentPlayer + 1) % self.playerCount
+            # Reset striker for new current player
             self.resetStriker()
