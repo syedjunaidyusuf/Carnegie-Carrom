@@ -1,6 +1,6 @@
 
 # Project Name: Carnegie Carrom
-## Author: jyusuf
+## Author: Junaid Yusuf
 
 ## Final Demo Video YouTube Link
 https://www.youtube.com/watch?v=OPowmPx1pM8
